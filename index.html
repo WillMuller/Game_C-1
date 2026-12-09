@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Campo Minado</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --panel: #c3c7cb;
+        --panel-edge-light: #ffffff;
+        --panel-edge-mid: #e8eaec;
+        --panel-edge-dark: #7b7f84;
+        --panel-edge-darker: #4a4e52;
+        --cell-bg: #c3c7cb;
+        --cell-open: #b8bcc0;
+        --cell-open-line: #8f9399;
+        --ink: #1c1e20;
+        --ink-soft: #4c5157;
+        --page: #9aa3ab;
+        --page-grad: #7e8891;
+        --led-bg: #14060a;
+        --led: #ff2a1e;
+        --accent: #0b5fa5;
+        --accent-ink: #ffffff;
+        --win: #1d7a35;
+        --lose: #b02020;
+        --n1:#1a56db; --n2:#1e7d1e; --n3:#d81f26; --n4:#12127a;
+        --n5:#7a1212; --n6:#0e7d86; --n7:#202226; --n8:#6d7278;
+        --shadow: rgba(20, 26, 32, .35);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --panel: #33373d;
+          --panel-edge-light: #5c626b;
+          --panel-edge-mid: #454a51;
+          --panel-edge-dark: #191b1e;
+          --panel-edge-darker: #0c0d0f;
+          --cell-bg: #3a3f46;
+          --cell-open: #26292e;
+          --cell-open-line: #17191c;
+          --ink: #eef0f2;
+          --ink-soft: #a9b0b8;
+          --page: #14161a;
+          --page-grad: #0b0c0f;
+          --accent: #2f81c4;
+          --n1:#6ea8ff; --n2:#5ec95e; --n3:#ff5a5a; --n4:#9a9aff;
+          --n5:#e07a7a; --n6:#3ec6d1; --n7:#e8eaec; --n8:#9aa1a9;
+          --shadow: rgba(0,0,0,.55);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+        color: var(--ink);
+        background: linear-gradient(160deg, var(--page), var(--page-grad));
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 18px 12px 28px;
+      }
+
+      .window {
+        width: 100%;
+        max-width: 640px;
+        background: var(--panel);
+        border: 3px solid;
+        border-color: var(--panel-edge-light) var(--panel-edge-darker) var(--panel-edge-darker) var(--panel-edge-light);
+        box-shadow: 0 18px 44px var(--shadow), inset 0 0 0 1px var(--panel-edge-mid);
+        padding: 10px;
+      }
+
+      /* ---------- Title bar (classic window chrome) ---------- */
+      .titlebar {
+        display: flex; align-items: center; gap: 8px;
+        background: linear-gradient(90deg, #000080, #1084d0);
+        color: #fff;
+        padding: 5px 8px;
+        font-weight: 700; font-size: .92rem; letter-spacing: .02em;
+        user-select: none;
+      }
+      .titlebar .ticon { width: 16px; height: 16px; flex: none; }
+      .titlebar .spacer { flex: 1; }
+      .titlebar .winbtns { display: flex; gap: 3px; }
+      .titlebar .winbtns span {
+        width: 18px; height: 15px; display: grid; place-items: center;
+        background: var(--panel); color: #111; font-size: 10px; line-height: 1;
+        border: 1.5px solid; border-color: #fff #404040 #404040 #fff;
+      }
+      @media (prefers-color-scheme: dark) { .titlebar .winbtns span { color: #111; } }
+
+      /* ---------- Header panel: counters + face ---------- */
+      .head {
+        margin-top: 10px;
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 8px 10px;
+        border: 3px solid;
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        background: var(--panel);
+      }
+      .led {
+        font-family: "Share Tech Mono", "Courier New", monospace;
+        background: var(--led-bg);
+        color: var(--led);
+        font-size: 1.65rem; line-height: 1;
+        padding: 3px 6px 1px;
+        min-width: 3.4ch; text-align: center;
+        border: 2px solid;
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        text-shadow: 0 0 6px rgba(255,42,30,.55);
+        user-select: none;
+      }
+      .led-label { font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-soft); text-align: center; margin-top: 3px; font-weight: 700; }
+      .led-wrap { display: flex; flex-direction: column; align-items: center; }
+
+      .face {
+        width: 52px; height: 52px; flex: none;
+        display: grid; place-items: center;
+        background: var(--panel);
+        border: 3px solid;
+        border-color: var(--panel-edge-light) var(--panel-edge-darker) var(--panel-edge-darker) var(--panel-edge-light);
+        cursor: pointer; padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .face:active { border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark); }
+      .face svg { width: 38px; height: 38px; display: block; }
+
+      /* ---------- Difficulty ---------- */
+      .diffs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .diff-btn {
+        flex: 1 1 auto;
+        font: inherit; font-weight: 700; font-size: .86rem;
+        padding: 8px 10px; min-height: 40px;
+        background: var(--panel); color: var(--ink);
+        border: 2.5px solid;
+        border-color: var(--panel-edge-light) var(--panel-edge-darker) var(--panel-edge-darker) var(--panel-edge-light);
+        cursor: pointer;
+      }
+      .diff-btn small { display: block; font-weight: 600; font-size: .68rem; color: var(--ink-soft); margin-top: 1px; }
+      .diff-btn[aria-pressed="true"] {
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        background: var(--cell-open);
+        box-shadow: inset 0 0 0 2px var(--accent);
+      }
+      .diff-btn[aria-pressed="true"] small { color: var(--ink); }
+
+      .custom {
+        display: none; flex-wrap: wrap; gap: 8px; align-items: end;
+        margin-top: 8px; padding: 10px;
+        border: 2px solid;
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+      }
+      .custom.open { display: flex; }
+      .custom label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); display: flex; flex-direction: column; gap: 4px; }
+      .custom input {
+        width: 74px; font: inherit; font-weight: 700; padding: 6px 8px; min-height: 38px;
+        background: #fff; color: #111; border: 2px solid var(--panel-edge-dark);
+      }
+      @media (prefers-color-scheme: dark) { .custom input { background: #14161a; color: #eef0f2; } }
+      .custom .go {
+        font: inherit; font-weight: 700; padding: 8px 16px; min-height: 40px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink); border: 2px solid var(--panel-edge-darker);
+      }
+
+      /* ---------- Board ---------- */
+      .board-scroll { overflow-x: auto; margin-top: 10px; padding-bottom: 2px; }
+      .board-frame {
+        width: fit-content; margin: 0 auto;
+        border: 3px solid;
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        padding: 0; background: var(--cell-open);
+      }
+      .board {
+        display: grid;
+        gap: 0;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .cell {
+        width: var(--cell, 32px); height: var(--cell, 32px);
+        display: grid; place-items: center;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        font-weight: 800;
+        font-size: calc(var(--cell, 32px) * .58);
+        line-height: 1;
+        background: var(--cell-bg);
+        border: 3px solid;
+        border-color: var(--panel-edge-light) var(--panel-edge-dark) var(--panel-edge-dark) var(--panel-edge-light);
+        padding: 0; margin: 0; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        border-radius: 0;
+        color: var(--ink);
+      }
+      .cell.open {
+        background: var(--cell-open);
+        border: 1px solid var(--cell-open-line);
+        cursor: default;
+      }
+      .cell.open.num { cursor: pointer; }
+      .cell svg { width: 72%; height: 72%; display: block; pointer-events: none; }
+      .cell.exploded { background: #e02424 !important; }
+      .cell.wrongflag { background: #e8a0a0; }
+      @media (prefers-color-scheme: dark) { .cell.wrongflag { background: #6e3434; } }
+      .cell .x { position: relative; }
+      .n1{color:var(--n1)} .n2{color:var(--n2)} .n3{color:var(--n3)} .n4{color:var(--n4)}
+      .n5{color:var(--n5)} .n6{color:var(--n6)} .n7{color:var(--n7)} .n8{color:var(--n8)}
+
+      /* ---------- Toolbar ---------- */
+      .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .tool-btn {
+        flex: 1 1 30%;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        font: inherit; font-weight: 700; font-size: .85rem;
+        padding: 9px 10px; min-height: 44px; cursor: pointer;
+        background: var(--panel); color: var(--ink);
+        border: 2.5px solid;
+        border-color: var(--panel-edge-light) var(--panel-edge-darker) var(--panel-edge-darker) var(--panel-edge-light);
+      }
+      .tool-btn svg { width: 17px; height: 17px; flex: none; }
+      .tool-btn[aria-pressed="true"] {
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        background: var(--accent); color: var(--accent-ink);
+      }
+
+      /* ---------- Status & stats ---------- */
+      .status {
+        margin-top: 12px; min-height: 1.5em;
+        font-size: 1rem; font-weight: 700; text-align: center;
+      }
+      .status.win { color: var(--win); }
+      .status.lose { color: var(--lose); }
+      @media (prefers-color-scheme: dark) { .status.win { color: #57d977; } .status.lose { color: #ff7a7a; } }
+
+      .stats {
+        display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center;
+        margin-top: 4px; font-size: .83rem; color: var(--ink-soft); font-weight: 600;
+      }
+      .stats b { color: var(--ink); }
+
+      .help {
+        width: 100%; max-width: 640px;
+        margin-top: 14px; color: #f2f4f6;
+        font-size: .88rem; line-height: 1.55;
+        text-shadow: 0 1px 3px rgba(0,0,0,.45);
+      }
+      .help h2 { font-size: .95rem; margin: 0 0 4px; }
+      .help p { margin: 0 0 6px; }
+      .help b { color: #fff; }
+      @media (prefers-color-scheme: dark) { .help { color: #c6ccd3; text-shadow: none; } .help b { color: #fff; } }
+
+      @media (max-width: 420px) {
+        .led { font-size: 1.35rem; }
+        .face { width: 46px; height: 46px; }
+        .face svg { width: 33px; height: 33px; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <div class="window" role="application" aria-label="Jogo Campo Minado">
+      <div class="titlebar" aria-hidden="true">
+        <svg class="ticon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.2" fill="#202226"/><g stroke="#202226" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7" y2="7"/><line x1="17" y1="17" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="17" y2="7"/><line x1="7" y1="17" x2="4.6" y2="19.4"/></g><circle cx="9.6" cy="9.4" r="1.7" fill="#fff" opacity=".85"/></svg>
+        <span>Campo Minado</span>
+        <span class="spacer"></span>
+        <span class="winbtns"><span>–</span><span>▢</span><span>✕</span></span>
+      </div>
+
+      <div class="head">
+        <div class="led-wrap">
+          <div class="led" id="mineCounter" aria-label="Minas restantes">010</div>
+          <div class="led-label">Minas</div>
+        </div>
+        <button class="face" id="faceBtn" aria-label="Novo jogo" title="Novo jogo"></button>
+        <div class="led-wrap">
+          <div class="led" id="timer" aria-label="Tempo">000</div>
+          <div class="led-label">Tempo</div>
+        </div>
+      </div>
+
+      <div class="diffs" role="group" aria-label="Dificuldade">
+        <button class="diff-btn" data-diff="facil" aria-pressed="true">Fácil<small>9 × 9 · 10 minas</small></button>
+        <button class="diff-btn" data-diff="medio" aria-pressed="false">Médio<small>16 × 16 · 40 minas</small></button>
+        <button class="diff-btn" data-diff="dificil" aria-pressed="false">Difícil<small>16 × 30 · 99 minas</small></button>
+        <button class="diff-btn" data-diff="custom" aria-pressed="false">Personalizado<small>você escolhe</small></button>
+      </div>
+
+      <div class="custom" id="customPanel">
+        <label>Linhas <input type="number" id="inRows" min="8" max="24" value="12" inputmode="numeric" /></label>
+        <label>Colunas <input type="number" id="inCols" min="8" max="30" value="16" inputmode="numeric" /></label>
+        <label>Minas <input type="number" id="inMines" min="10" max="200" value="32" inputmode="numeric" /></label>
+        <button class="go" id="customGo">Jogar</button>
+      </div>
+
+      <div class="board-scroll">
+        <div class="board-frame">
+          <div class="board" id="board" role="grid" aria-label="Tabuleiro do campo minado"></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="tool-btn" id="flagModeBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22 V3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3.5 C9 2 11 5 15.5 3.8 V11 C11 12.2 9 9.4 6 10.8 Z" fill="#d81f26"/></svg>
+          Modo bandeira
+        </button>
+        <button class="tool-btn" id="soundBtn" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 v5 h3.5 L12 19 V5 L7.5 9.5 H4 Z" fill="currentColor"/><path class="snd-waves" d="M15.5 9.2 a4 4 0 0 1 0 5.6 M18 6.8 a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>
+          Som
+        </button>
+        <button class="tool-btn" id="newBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 a7.5 7.5 0 1 1 -6.6 4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M4.6 4.8 v4.4 h4.4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Novo jogo
+        </button>
+      </div>
+
+      <p class="status" id="status" role="status" aria-live="polite">Toque numa casa para começar. O primeiro toque nunca tem mina.</p>
+
+      <div class="stats" aria-label="Estatísticas desta sessão">
+        <span>Partidas: <b id="stGames">0</b></span>
+        <span>Vitórias: <b id="stWins">0</b></span>
+        <span>Melhor tempo: <b id="stBest">—</b></span>
+      </div>
+    </div>
+
+    <div class="help">
+      <h2>Como jogar</h2>
+      <p><b>Toque / clique</b> numa casa para revelar. O número diz quantas minas existem nas 8 casas ao redor. Casa vazia abre as vizinhas de uma vez.</p>
+      <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto.</p>
+      <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez. Vença revelando todas as casas sem mina.</p>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var PRESETS = {
+          facil:   { rows: 9,  cols: 9,  mines: 10, label: "Fácil" },
+          medio:   { rows: 16, cols: 16, mines: 40, label: "Médio" },
+          dificil: { rows: 16, cols: 30, mines: 99, label: "Difícil" },
+          custom:  { rows: 12, cols: 16, mines: 32, label: "Personalizado" }
+        };
+
+        var MINE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#15161a" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="1.6" x2="12" y2="22.4"/><line x1="1.6" y1="12" x2="22.4" y2="12"/><line x1="4.7" y1="4.7" x2="19.3" y2="19.3"/><line x1="19.3" y1="4.7" x2="4.7" y2="19.3"/></g><circle cx="12" cy="12" r="6.4" fill="#15161a"/><circle cx="9.7" cy="9.5" r="1.9" fill="#fff" opacity=".9"/></svg>';
+        var FLAG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21.5 V3.2" stroke="#15161a" stroke-width="2.2" stroke-linecap="round"/><path d="M7 3.6 C10 2.2 12 5.2 16.8 4 V11.4 C12 12.6 10 9.6 7 11 Z" fill="#d81f26"/><path d="M4 21.5 h7" stroke="#15161a" stroke-width="2.4" stroke-linecap="round"/></svg>';
+        var CROSS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#b02020" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></g></svg>';
+
+        function faceSVG(kind) {
+          var eyes, mouth;
+          if (kind === "dead") {
+            eyes = '<g stroke="#15161a" stroke-width="1.9" stroke-linecap="round"><line x1="8.6" y1="8.2" x2="12" y2="11.6"/><line x1="12" y1="8.2" x2="8.6" y2="11.6"/><line x1="20" y1="8.2" x2="23.4" y2="11.6"/><line x1="23.4" y1="8.2" x2="20" y2="11.6"/></g>';
+            mouth = '<path d="M10 22.6 Q16 18.6 22 22.6" stroke="#15161a" stroke-width="1.9" fill="none" stroke-linecap="round"/>';
+          } else if (kind === "cool") {
+            eyes = '<path d="M5.6 9.4 h7 l-1 4.4 a2.4 2.4 0 0 1-4.8 0 Z M19.4 9.4 h7 l-1 4.4 a2.4 2.4 0 0 1-4.8 0 Z" fill="#15161a"/><path d="M5.6 9.8 Q16 6.8 26.4 9.8" stroke="#15161a" stroke-width="1.7" fill="none"/>';
+            mouth = '<path d="M10 19.4 Q16 24.4 22 19.4" stroke="#15161a" stroke-width="1.9" fill="none" stroke-linecap="round"/>';
+          } else if (kind === "ooh") {
+            eyes = '<circle cx="10.4" cy="10.2" r="1.7" fill="#15161a"/><circle cx="21.6" cy="10.2" r="1.7" fill="#15161a"/>';
+            mouth = '<circle cx="16" cy="21" r="3" fill="#15161a"/>';
+          } else {
+            eyes = '<circle cx="10.4" cy="10.2" r="1.7" fill="#15161a"/><circle cx="21.6" cy="10.2" r="1.7" fill="#15161a"/>';
+            mouth = '<path d="M9.6 18.6 Q16 24.6 22.4 18.6" stroke="#15161a" stroke-width="1.9" fill="none" stroke-linecap="round"/>';
+          }
+          return '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.6" fill="#ffd83d" stroke="#15161a" stroke-width="1.6"/>' + eyes + mouth + '</svg>';
+        }
+
+        var boardEl = document.getElementById("board");
+        var mineCounterEl = document.getElementById("mineCounter");
+        var timerEl = document.getElementById("timer");
+        var faceBtn = document.getElementById("faceBtn");
+        var statusEl = document.getElementById("status");
+        var flagModeBtn = document.getElementById("flagModeBtn");
+        var soundBtn = document.getElementById("soundBtn");
+
+        var diffKey = "facil";
+        var cfg = PRESETS.facil;
+        var cells = [];       // {mine, open, flag, count}
+        var cellEls = [];
+        var started = false, over = false, won = false;
+        var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null;
+        var flagMode = false, soundOn = true;
+        var stats = { games: 0, wins: 0, best: {} };
+        var audioCtx = null;
+
+        /* ---------- sound ---------- */
+        function beep(freq, dur, type, gain) {
+          if (!soundOn) return;
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type || "square"; o.frequency.value = freq;
+            g.gain.setValueAtTime(gain || 0.04, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + dur);
+          } catch (e) { /* sem som, sem problema */ }
+        }
+        function sndOpen()  { beep(520, 0.06, "square", 0.025); }
+        function sndFlag()  { beep(760, 0.07, "square", 0.03); }
+        function sndWin()   { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, "square", 0.04); }, i * 110); }); }
+        function sndBoom()  { beep(90, 0.5, "sawtooth", 0.09); setTimeout(function () { beep(55, 0.6, "sawtooth", 0.07); }, 60); }
+
+        /* ---------- helpers ---------- */
+        function idx(r, c) { return r * cfg.cols + c; }
+        function neighbors(i) {
+          var r = Math.floor(i / cfg.cols), c = i % cfg.cols, out = [];
+          for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            var nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < cfg.rows && nc >= 0 && nc < cfg.cols) out.push(idx(nr, nc));
+          }
+          return out;
+        }
+        function fmt3(n) {
+          if (n < 0) { var a = Math.min(99, Math.abs(n)); return "-" + (a < 10 ? "0" : "") + a; }
+          n = Math.min(999, n);
+          return (n < 10 ? "00" : n < 100 ? "0" : "") + n;
+        }
+        function setFace(kind) { faceBtn.innerHTML = faceSVG(kind); }
+        function setStatus(msg, cls) {
+          statusEl.textContent = msg;
+          statusEl.className = "status" + (cls ? " " + cls : "");
+        }
+        function updateCounter() { mineCounterEl.textContent = fmt3(cfg.mines - flagsUsed); }
+        function updateStats() {
+          document.getElementById("stGames").textContent = stats.games;
+          document.getElementById("stWins").textContent = stats.wins;
+          var b = stats.best[diffKey];
+          document.getElementById("stBest").textContent = b ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
+        }
+
+        /* ---------- timer ---------- */
+        function startTimer() {
+          stopTimer();
+          timerId = setInterval(function () {
+            seconds = Math.min(999, seconds + 1);
+            timerEl.textContent = fmt3(seconds);
+          }, 1000);
+        }
+        function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+        /* ---------- board setup ---------- */
+        function fitCells() {
+          var wrap = document.querySelector(".board-scroll");
+          var avail = (wrap && wrap.clientWidth) ? wrap.clientWidth - 10 : Math.min(window.innerWidth - 58, 606);
+          var size = Math.floor(avail / cfg.cols);
+          size = Math.max(20, Math.min(38, size));
+          boardEl.style.setProperty("--cell", size + "px");
+          boardEl.style.gridTemplateColumns = "repeat(" + cfg.cols + ", var(--cell))";
+        }
+
+        function newGame() {
+          stopTimer();
+          seconds = 0; timerEl.textContent = "000";
+          started = false; over = false; won = false;
+          flagsUsed = 0; openCount = 0;
+          cells = []; cellEls = [];
+          var total = cfg.rows * cfg.cols;
+          for (var i = 0; i < total; i++) cells.push({ mine: false, open: false, flag: false, count: 0 });
+          boardEl.innerHTML = "";
+          fitCells();
+          for (var j = 0; j < total; j++) {
+            (function (j) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "cell";
+              b.setAttribute("role", "gridcell");
+              b.setAttribute("aria-label", "Casa " + (Math.floor(j / cfg.cols) + 1) + ", " + (j % cfg.cols + 1));
+              attachCell(b, j);
+              boardEl.appendChild(b);
+              cellEls.push(b);
+            })(j);
+          }
+          updateCounter();
+          setFace("smile");
+          setStatus("Toque numa casa para começar. O primeiro toque nunca tem mina.");
+          updateStats();
+        }
+
+        function placeMines(safeIdx) {
+          var total = cfg.rows * cfg.cols;
+          var banned = {};
+          banned[safeIdx] = true;
+          neighbors(safeIdx).forEach(function (n) { banned[n] = true; });
+          var spots = [];
+          for (var i = 0; i < total; i++) if (!banned[i]) spots.push(i);
+          // embaralha
+          for (var k = spots.length - 1; k > 0; k--) {
+            var m = Math.floor(Math.random() * (k + 1));
+            var t = spots[k]; spots[k] = spots[m]; spots[m] = t;
+          }
+          var nMines = Math.min(cfg.mines, spots.length);
+          for (var s = 0; s < nMines; s++) cells[spots[s]].mine = true;
+          for (var c = 0; c < total; c++) {
+            if (cells[c].mine) continue;
+            var cnt = 0;
+            neighbors(c).forEach(function (nb) { if (cells[nb].mine) cnt++; });
+            cells[c].count = cnt;
+          }
+        }
+
+        /* ---------- rendering ---------- */
+        function renderCell(i) {
+          var cell = cells[i], el = cellEls[i];
+          el.className = "cell";
+          el.innerHTML = "";
+          if (cell.open) {
+            el.classList.add("open");
+            if (cell.mine) { el.innerHTML = MINE_SVG; }
+            else if (cell.count > 0) { el.textContent = cell.count; el.classList.add("num", "n" + cell.count); }
+          } else if (cell.flag) {
+            el.innerHTML = FLAG_SVG;
+            if (over && !cell.mine) { el.classList.add("wrongflag"); el.innerHTML = FLAG_SVG + ""; }
+          }
+          if (over && cell.open && cell.mine && cell.exploded) el.classList.add("exploded");
+          if (over && !cell.open && cell.flag && !cell.mine) {
+            el.innerHTML = '<span style="position:relative;display:grid;place-items:center;width:100%;height:100%">' + FLAG_SVG + '<span style="position:absolute;inset:0;display:grid;place-items:center">' + CROSS_SVG + '</span></span>';
+          }
+        }
+        function renderAll() { for (var i = 0; i < cells.length; i++) renderCell(i); }
+
+        /* ---------- game actions ---------- */
+        function beginIfNeeded(i) {
+          if (!started) {
+            placeMines(i);
+            started = true;
+            stats.games++;
+            startTimer();
+            updateStats();
+          }
+        }
+
+        function reveal(i) {
+          if (over) return;
+          var cell = cells[i];
+          if (cell.open || cell.flag) return;
+          beginIfNeeded(i);
+          if (cell.mine) { cell.open = true; cell.exploded = true; return gameOver(false); }
+          var stack = [i];
+          while (stack.length) {
+            var cur = stack.pop(), cc = cells[cur];
+            if (cc.open || cc.flag) continue;
+            cc.open = true; openCount++;
+            if (cc.count === 0) neighbors(cur).forEach(function (nb) { if (!cells[nb].open) stack.push(nb); });
+          }
+          sndOpen();
+          checkWin();
+          renderAll();
+        }
+
+        function toggleFlag(i) {
+          if (over) return;
+          var cell = cells[i];
+          if (cell.open) return;
+          cell.flag = !cell.flag;
+          flagsUsed += cell.flag ? 1 : -1;
+          sndFlag();
+          updateCounter();
+          renderCell(i);
+        }
+
+        function chord(i) {
+          if (over) return;
+          var cell = cells[i];
+          if (!cell.open || cell.mine || cell.count === 0) return;
+          var ns = neighbors(i), flagCount = 0;
+          ns.forEach(function (nb) { if (cells[nb].flag) flagCount++; });
+          if (flagCount !== cell.count) return;
+          var hitMine = false;
+          ns.forEach(function (nb) {
+            var nc = cells[nb];
+            if (nc.open || nc.flag) return;
+            if (nc.mine) { nc.open = true; nc.exploded = true; hitMine = true; }
+          });
+          if (hitMine) return gameOver(false);
+          ns.forEach(function (nb) { if (!cells[nb].open && !cells[nb].flag) revealSilent(nb); });
+          sndOpen();
+          checkWin();
+          renderAll();
+        }
+
+        function revealSilent(i) {
+          var stack = [i];
+          while (stack.length) {
+            var cur = stack.pop(), cc = cells[cur];
+            if (cc.open || cc.flag || cc.mine) continue;
+            cc.open = true; openCount++;
+            if (cc.count === 0) neighbors(cur).forEach(function (nb) { if (!cells[nb].open) stack.push(nb); });
+          }
+        }
+
+        function checkWin() {
+          var totalSafe = cfg.rows * cfg.cols - cfg.mines;
+          if (openCount >= totalSafe && !over) gameOver(true);
+        }
+
+        function gameOver(didWin) {
+          over = true; won = didWin;
+          stopTimer();
+          if (didWin) {
+            stats.wins++;
+            var prev = stats.best[diffKey];
+            if (!prev || seconds < prev) stats.best[diffKey] = seconds;
+            // marca as minas restantes com bandeira
+            cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.flag = true; flagsUsed++; renderCell(i); } });
+            updateCounter();
+            setFace("cool");
+            setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆", "win");
+            sndWin();
+          } else {
+            cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.open = true; } renderCell(i); });
+            setFace("dead");
+            setStatus("BOOM! Você pisou numa mina. Toque no rostinho para tentar de novo.", "lose");
+            sndBoom();
+          }
+          updateStats();
+        }
+
+        /* ---------- cell input: click, right-click, long-press, chord ---------- */
+        function attachCell(el, i) {
+          var pressTimer = null, longPressed = false, pressStart = 0;
+
+          el.addEventListener("contextmenu", function (e) { e.preventDefault(); toggleFlag(i); });
+
+          el.addEventListener("pointerdown", function (e) {
+            if (over) return;
+            if (e.button === 2) return;
+            longPressed = false; pressStart = Date.now();
+            if (!cells[i].open) setFace("ooh");
+            pressTimer = setTimeout(function () {
+              longPressed = true;
+              setFace("smile");
+              if (!cells[i].open) { toggleFlag(i); if (navigator.vibrate) navigator.vibrate(25); }
+            }, 450);
+          });
+
+          function endPress() {
+            if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+            if (!over) setFace("smile");
+          }
+          el.addEventListener("pointerup", endPress);
+          el.addEventListener("pointerleave", endPress);
+          el.addEventListener("pointercancel", endPress);
+
+          el.addEventListener("click", function () {
+            if (longPressed) { longPressed = false; return; }
+            if (over) return;
+            if (cells[i].open) { chord(i); return; }
+            if (flagMode) { toggleFlag(i); return; }
+            reveal(i);
+          });
+
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFlag(i); }
+          });
+        }
+
+        /* ---------- controls ---------- */
+        faceBtn.addEventListener("click", newGame);
+        document.getElementById("newBtn").addEventListener("click", newGame);
+
+        flagModeBtn.addEventListener("click", function () {
+          flagMode = !flagMode;
+          flagModeBtn.setAttribute("aria-pressed", flagMode ? "true" : "false");
+          setStatus(flagMode ? "Modo bandeira ligado: tocar numa casa coloca ou tira a bandeira." : "Modo bandeira desligado: tocar revela a casa. Segure para pôr bandeira.");
+        });
+
+        soundBtn.addEventListener("click", function () {
+          soundOn = !soundOn;
+          soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+          var waves = soundBtn.querySelector(".snd-waves");
+          if (waves) waves.style.opacity = soundOn ? "1" : "0.25";
+          if (soundOn) sndFlag();
+        });
+
+        var diffBtns = document.querySelectorAll(".diff-btn");
+        var customPanel = document.getElementById("customPanel");
+        diffBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var key = btn.getAttribute("data-diff");
+            diffBtns.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+            if (key === "custom") {
+              customPanel.classList.add("open");
+              diffKey = "custom";
+              return; // espera o botão Jogar
+            }
+            customPanel.classList.remove("open");
+            diffKey = key;
+            cfg = PRESETS[key];
+            newGame();
+          });
+        });
+
+        document.getElementById("customGo").addEventListener("click", function () {
+          var rows = parseInt(document.getElementById("inRows").value, 10) || 12;
+          var cols = parseInt(document.getElementById("inCols").value, 10) || 16;
+          var mines = parseInt(document.getElementById("inMines").value, 10) || 32;
+          rows = Math.max(8, Math.min(24, rows));
+          cols = Math.max(8, Math.min(30, cols));
+          mines = Math.max(10, Math.min(rows * cols - 10, mines));
+          document.getElementById("inRows").value = rows;
+          document.getElementById("inCols").value = cols;
+          document.getElementById("inMines").value = mines;
+          PRESETS.custom = { rows: rows, cols: cols, mines: mines, label: "Personalizado" };
+          cfg = PRESETS.custom;
+          newGame();
+        });
+
+        var resizeT = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeT);
+          resizeT = setTimeout(fitCells, 120);
+        });
+
+        boardEl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+        newGame();
+      })();
+    </script>
+  </body>
+</html>
