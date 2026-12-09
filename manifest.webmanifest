@@ -1,0 +1,16 @@
+{
+  "name": "Campo Minado Cl\u00e1ssico",
+  "short_name": "Campo Minado",
+  "description": "O cl\u00e1ssico jogo de Campo Minado do Windows, para jogar no celular e no computador, at\u00e9 sem internet.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0f2a43",
+  "theme_color": "#0f2a43",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

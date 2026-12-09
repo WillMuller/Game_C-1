@@ -266,7 +266,9 @@
         .face svg { width: 33px; height: 33px; }
       }
     </style>
-  </head>
+  <link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f2a43">
+</head>
   <body>
 
     <div class="window" role="application" aria-label="Jogo Campo Minado">
@@ -727,5 +729,6 @@
         newGame();
       })();
     </script>
-  </body>
+  <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
+</body>
 </html>
