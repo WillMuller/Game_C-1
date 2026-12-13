@@ -410,6 +410,7 @@
       <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto.</p>
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — são 3 por partida.</p>
+      <p><b>Teclado:</b> as setas andam pelo tabuleiro, <b>Enter</b> abre a casa e <b>F</b> coloca ou tira a bandeira.</p>
     </div>
 
     <script>
@@ -461,16 +462,18 @@
         var cells = [];       // {mine, open, flag, count}
         var cellEls = [];
         var started = false, over = false, won = false;
-        var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null;
+        var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null, startMs = 0;
         var flagMode = false, soundOn = true;
         var hintsLeft = 3, hintTimer = null;
         var BEST_KEY = "campo-minado-melhores-tempos-v1";
-        var stats = { games: 0, wins: 0, best: loadBestTimes() };
+        var loadedBest = loadBestTimes();
+        var bestCustomCfg = loadedBest.customCfg || "";
+        var stats = { games: 0, wins: 0, best: loadedBest.best };
         var audioCtx = null;
 
         /* ---------- recordes salvos no aparelho ---------- */
         function loadBestTimes() {
-          var best = {};
+          var best = {}, customCfg = "";
           try {
             var raw = window.localStorage ? window.localStorage.getItem(BEST_KEY) : null;
             if (raw) {
@@ -479,21 +482,38 @@
                 var v = parsed ? parsed[k] : null;
                 if (typeof v === "number" && isFinite(v) && v >= 0) best[k] = Math.floor(v);
               });
+              // O recorde personalizado só vale para o tamanho/minas em que
+              // foi feito: 8×8 não se compara com 24×30.
+              if (parsed && typeof parsed.customCfg === "string") customCfg = parsed.customCfg;
             }
           } catch (e) { /* armazenamento indisponível: recordes valem só nesta sessão */ }
-          return best;
+          return { best: best, customCfg: customCfg };
         }
         function saveBestTimes() {
           try {
-            if (window.localStorage) window.localStorage.setItem(BEST_KEY, JSON.stringify(stats.best));
+            if (!window.localStorage) return;
+            var data = {};
+            ["facil", "medio", "dificil", "custom"].forEach(function (k) {
+              if (typeof stats.best[k] === "number") data[k] = stats.best[k];
+            });
+            if (bestCustomCfg) data.customCfg = bestCustomCfg;
+            window.localStorage.setItem(BEST_KEY, JSON.stringify(data));
           } catch (e) { /* sem armazenamento, sem problema */ }
         }
+        function customSig(c) { return c.rows + "×" + c.cols + "·" + c.mines; }
         function updateRecords() {
           ["facil", "medio", "dificil", "custom"].forEach(function (k) {
             var el = document.getElementById("rec-" + k);
-            if (el) el.textContent = (typeof stats.best[k] === "number") ? stats.best[k] + "s" : "—";
+            if (el) {
+              el.textContent = (typeof stats.best[k] === "number")
+                ? stats.best[k] + "s" + (k === "custom" && bestCustomCfg ? " (" + bestCustomCfg + ")" : "")
+                : "—";
+            }
             var li = document.querySelector('[data-record="' + k + '"]');
-            if (li) li.classList.toggle("is-current", k === diffKey);
+            if (li) {
+              li.classList.toggle("is-current", k === diffKey);
+              if (k === "custom" && bestCustomCfg) li.title = "Recorde no tabuleiro personalizado " + bestCustomCfg.replace("·", ", ") + " minas";
+            }
           });
         }
         function showRecordBanner(diffLabel, secs, prevSecs) {
@@ -559,17 +579,24 @@
           document.getElementById("stGames").textContent = stats.games;
           document.getElementById("stWins").textContent = stats.wins;
           var b = stats.best[diffKey];
+          if (diffKey === "custom" && bestCustomCfg !== customSig(cfg)) b = undefined;
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
           updateRecords();
         }
 
         /* ---------- timer ---------- */
+        function elapsedSeconds() {
+          return startMs ? Math.min(999, Math.floor((Date.now() - startMs) / 1000)) : seconds;
+        }
         function startTimer() {
           stopTimer();
+          // Conta pelo relógio, não pelos tiques: em segundo plano o
+          // navegador atrasa o intervalo e o tempo ficava menor que o real.
+          startMs = Date.now() - seconds * 1000;
           timerId = setInterval(function () {
-            seconds = Math.min(999, seconds + 1);
+            seconds = elapsedSeconds();
             timerEl.textContent = fmt3(seconds);
-          }, 1000);
+          }, 250);
         }
         function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
 
@@ -594,7 +621,7 @@
           if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
           hintsLeft = 3;
           updateHintLabel();
-          seconds = 0; timerEl.textContent = "000";
+          seconds = 0; startMs = 0; timerEl.textContent = "000";
           started = false; over = false; won = false;
           flagsUsed = 0; openCount = 0;
           cells = []; cellEls = [];
@@ -766,18 +793,25 @@
 
         function gameOver(didWin) {
           over = true; won = didWin;
+          seconds = elapsedSeconds();
+          timerEl.textContent = fmt3(seconds);
           stopTimer();
           if (didWin) {
             stats.wins++;
-            var prev = stats.best[diffKey];
+            var sig = diffKey === "custom" ? customSig(cfg) : "";
+            var prev = (diffKey === "custom" && bestCustomCfg !== sig) ? undefined : stats.best[diffKey];
             var isRecord = (typeof prev !== "number") || seconds < prev;
-            if (isRecord) { stats.best[diffKey] = seconds; saveBestTimes(); }
+            if (isRecord) {
+              stats.best[diffKey] = seconds;
+              if (sig) bestCustomCfg = sig;
+              saveBestTimes();
+            }
             // marca as minas restantes com bandeira
             cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.flag = true; flagsUsed++; renderCell(i); } });
             updateCounter();
             setFace("cool");
             if (isRecord) {
-              showRecordBanner(PRESETS[diffKey].label, seconds, prev);
+              showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sig : ""), seconds, prev);
               setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆", "win");
             } else {
               setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆", "win");
@@ -809,6 +843,16 @@
             // aparelhos: sem esta trava, a bandeira do toque longo era
             // colocada e tirada em seguida pelo mesmo gesto.
             if (Date.now() - longPressAt < 900) return;
+            if (pressStart !== 0) {
+              // O contextmenu chegou ANTES do toque longo (450ms): ele é o
+              // gesto de bandeira, então cancela o temporizador para a
+              // bandeira não ser desfeita logo depois pelo mesmo toque.
+              if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+              longPressed = true;
+              handledAt = Date.now();
+              longPressAt = handledAt;
+              if (!over) setFace("smile");
+            }
             toggleFlag(i);
           });
 
@@ -838,7 +882,19 @@
               tapAction();
             }
           }
-          el.addEventListener("pointerup", function () { endPress(true); });
+          el.addEventListener("pointerup", function (e) {
+            // No toque, o navegador entrega o pointerup à casa onde o dedo
+            // encostou mesmo se ele deslizou para fora: soltar fora cancela,
+            // para não abrir uma casa que a pessoa já tinha abandonado.
+            var r = el.getBoundingClientRect();
+            var inside = !e.clientX && !e.clientY ? true
+              : e.clientX >= r.left - 6 && e.clientX <= r.right + 6 &&
+                e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6;
+            // Marca o gesto como tratado para o click que vem em seguida
+            // (no toque ele cai nesta casa) não abrir a casa cancelada.
+            if (!inside) handledAt = Date.now();
+            endPress(inside);
+          });
           el.addEventListener("pointerleave", function () { endPress(false); });
           el.addEventListener("pointercancel", function () { endPress(false); });
 
@@ -851,7 +907,15 @@
           });
 
           el.addEventListener("keydown", function (e) {
-            if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFlag(i); }
+            if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFlag(i); return; }
+            // Setas andam pelo tabuleiro sem precisar passar por todas as
+            // casas com Tab; Enter/Espaço abrem, F põe a bandeira.
+            var row = Math.floor(i / cfg.cols), col = i % cfg.cols, target = -1;
+            if (e.key === "ArrowRight" && col < cfg.cols - 1) target = i + 1;
+            else if (e.key === "ArrowLeft" && col > 0) target = i - 1;
+            else if (e.key === "ArrowDown" && row < cfg.rows - 1) target = i + cfg.cols;
+            else if (e.key === "ArrowUp" && row > 0) target = i - cfg.cols;
+            if (target >= 0 && cellEls[target]) { e.preventDefault(); cellEls[target].focus(); }
           });
         }
 
