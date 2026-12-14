@@ -287,6 +287,7 @@
         border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
         background: var(--accent); color: var(--accent-ink);
       }
+      .tool-btn:disabled { opacity: .55; cursor: default; }
 
       /* ---------- Status & stats ---------- */
       .status {
@@ -323,7 +324,7 @@
   </head>
   <body>
 
-    <div class="window" role="application" aria-label="Jogo Campo Minado">
+    <div class="window" role="region" aria-label="Jogo Campo Minado">
       <div class="titlebar" aria-hidden="true">
         <svg class="ticon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.2" fill="#202226"/><g stroke="#202226" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7" y2="7"/><line x1="17" y1="17" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="17" y2="7"/><line x1="7" y1="17" x2="4.6" y2="19.4"/></g><circle cx="9.6" cy="9.4" r="1.7" fill="#fff" opacity=".85"/></svg>
         <span>Campo Minado</span>
@@ -351,9 +352,9 @@
       </div>
 
       <div class="custom" id="customPanel">
-        <label>Linhas <input type="number" id="inRows" min="8" max="24" value="12" inputmode="numeric" /></label>
-        <label>Colunas <input type="number" id="inCols" min="8" max="30" value="16" inputmode="numeric" /></label>
-        <label>Minas <input type="number" id="inMines" min="10" max="200" value="32" inputmode="numeric" /></label>
+        <label>Linhas <input type="number" id="inRows" aria-label="Linhas" min="8" max="24" value="12" inputmode="numeric" /></label>
+        <label>Colunas <input type="number" id="inCols" aria-label="Colunas" min="8" max="30" value="16" inputmode="numeric" /></label>
+        <label>Minas <input type="number" id="inMines" aria-label="Minas" min="10" max="200" value="32" inputmode="numeric" /></label>
         <button class="go" id="customGo">Jogar</button>
       </div>
 
@@ -369,7 +370,7 @@
 
       <div class="board-scroll">
         <div class="board-frame">
-          <div class="board" id="board" role="grid" aria-label="Tabuleiro do campo minado"></div>
+          <div class="board" id="board" role="group" aria-label="Tabuleiro do campo minado"></div>
         </div>
       </div>
 
@@ -399,6 +400,7 @@
       <div class="stats" aria-label="Estatísticas desta sessão">
         <span>Partidas: <b id="stGames">0</b></span>
         <span>Vitórias: <b id="stWins">0</b></span>
+        <span>Vitórias seguidas: <b id="stStreak">0</b></span>
         <span>Melhor tempo: <b id="stBest">—</b></span>
         <span>Progresso: <b id="stProgress">0%</b></span>
       </div>
@@ -408,7 +410,7 @@
       <h2>Como jogar</h2>
       <p><b>Toque / clique</b> numa casa para revelar. O número diz quantas minas existem nas 8 casas ao redor. Casa vazia abre as vizinhas de uma vez.</p>
       <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto.</p>
-      <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez. Vença revelando todas as casas sem mina.</p>
+      <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — são 3 por partida.</p>
       <p><b>Teclado:</b> as setas andam pelo tabuleiro, <b>Enter</b> abre a casa e <b>F</b> coloca ou tira a bandeira.</p>
     </div>
@@ -464,11 +466,11 @@
         var started = false, over = false, won = false;
         var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null, startMs = 0;
         var flagMode = false, soundOn = true;
-        var hintsLeft = 3, hintTimer = null;
+        var hintsLeft = 3, hintTimer = null, hintIdx = -1;
         var BEST_KEY = "campo-minado-melhores-tempos-v1";
         var loadedBest = loadBestTimes();
         var bestCustomCfg = loadedBest.customCfg || "";
-        var stats = { games: 0, wins: 0, best: loadedBest.best };
+        var stats = { games: 0, wins: 0, streak: 0, best: loadedBest.best };
         var audioCtx = null;
 
         /* ---------- recordes salvos no aparelho ---------- */
@@ -578,6 +580,7 @@
         function updateStats() {
           document.getElementById("stGames").textContent = stats.games;
           document.getElementById("stWins").textContent = stats.wins;
+          document.getElementById("stStreak").textContent = stats.streak;
           var b = stats.best[diffKey];
           if (diffKey === "custom" && bestCustomCfg !== customSig(cfg)) b = undefined;
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
@@ -605,7 +608,7 @@
           var wrap = document.querySelector(".board-scroll");
           var avail = (wrap && wrap.clientWidth) ? wrap.clientWidth - 10 : Math.min(window.innerWidth - 58, 606);
           var size = Math.floor(avail / cfg.cols);
-          size = Math.max(20, Math.min(38, size));
+          size = Math.max(18, Math.min(38, size)); // 18 faz o Médio (16 colunas) caber num celular de 360px sem rolar de lado
           boardEl.style.setProperty("--cell", size + "px");
           boardEl.style.gridTemplateColumns = "repeat(" + cfg.cols + ", var(--cell))";
         }
@@ -619,6 +622,8 @@
           stopTimer();
           hideRecordBanner();
           if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+          hintIdx = -1;
+          hintBtn.disabled = false;
           hintsLeft = 3;
           updateHintLabel();
           seconds = 0; startMs = 0; timerEl.textContent = "000";
@@ -634,7 +639,6 @@
               var b = document.createElement("button");
               b.type = "button";
               b.className = "cell";
-              b.setAttribute("role", "gridcell");
               b.setAttribute("aria-label", "Casa " + (Math.floor(j / cfg.cols) + 1) + ", " + (j % cfg.cols + 1));
               attachCell(b, j);
               boardEl.appendChild(b);
@@ -702,6 +706,7 @@
             label += ": fechada";
           }
           if (over && cell.open && cell.mine && cell.exploded) el.classList.add("exploded");
+          if (i === hintIdx && !over && !cell.open && !cell.flag) el.classList.add("hint");
           el.setAttribute("aria-label", label);
         }
         function updateProgress() {
@@ -762,7 +767,10 @@
           if (!cell.open || cell.mine || cell.count === 0) return;
           var ns = neighbors(i), flagCount = 0;
           ns.forEach(function (nb) { if (cells[nb].flag) flagCount++; });
-          if (flagCount !== cell.count) return;
+          if (flagCount !== cell.count) {
+            setStatus("Esse número é " + cell.count + ": para abrir as vizinhas de uma vez ele precisa de " + cell.count + (cell.count === 1 ? " bandeira" : " bandeiras") + " ao redor (agora tem " + flagCount + ").");
+            return;
+          }
           var hitMine = false;
           ns.forEach(function (nb) {
             var nc = cells[nb];
@@ -793,11 +801,13 @@
 
         function gameOver(didWin) {
           over = true; won = didWin;
+          hintBtn.disabled = true;
           seconds = elapsedSeconds();
           timerEl.textContent = fmt3(seconds);
           stopTimer();
           if (didWin) {
             stats.wins++;
+            stats.streak++;
             var sig = diffKey === "custom" ? customSig(cfg) : "";
             var prev = (diffKey === "custom" && bestCustomCfg !== sig) ? undefined : stats.best[diffKey];
             var isRecord = (typeof prev !== "number") || seconds < prev;
@@ -818,6 +828,7 @@
             }
             sndWin();
           } else {
+            stats.streak = 0;
             cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.open = true; } renderCell(i); });
             setFace("dead");
             setStatus("BOOM! Você pisou numa mina. Toque no rostinho para tentar de novo.", "lose");
@@ -853,7 +864,7 @@
               longPressAt = handledAt;
               if (!over) setFace("smile");
             }
-            toggleFlag(i);
+            if (cells[i].open) chord(i); else toggleFlag(i);
           });
 
           el.addEventListener("pointerdown", function (e) {
@@ -862,6 +873,9 @@
             longPressed = false; pressStart = Date.now();
             if (!cells[i].open) setFace("ooh");
             pressTimer = setTimeout(function () {
+              // Segurar um número aberto não é bandeira: deixa o soltar
+              // (ou o contextmenu) abrir as vizinhas pelo atalho.
+              if (cells[i].open) return;
               longPressed = true;
               handledAt = Date.now();
               longPressAt = handledAt;
@@ -907,7 +921,7 @@
           });
 
           el.addEventListener("keydown", function (e) {
-            if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFlag(i); return; }
+            if ((e.key === "f" || e.key === "F") && !e.repeat) { e.preventDefault(); toggleFlag(i); return; }
             // Setas andam pelo tabuleiro sem precisar passar por todas as
             // casas com Tab; Enter/Espaço abrem, F põe a bandeira.
             var row = Math.floor(i / cfg.cols), col = i % cfg.cols, target = -1;
@@ -931,7 +945,7 @@
         });
 
         hintBtn.addEventListener("click", function () {
-          if (over) { setStatus(won ? "Você já venceu esta partida! Toque no rostinho para jogar de novo." : "Esta partida já acabou. Toque no rostinho para tentar de novo."); return; }
+          if (over) return; // botão desabilitado no fim: não apaga a mensagem de vitória/derrota
           if (!started) { setStatus("A dica vem depois da primeira casa aberta. Toque numa casa para começar."); return; }
           if (hintsLeft <= 0) { setStatus("As 3 dicas desta partida acabaram. Na próxima partida elas voltam!"); return; }
           var safe = [];
@@ -942,10 +956,22 @@
           var pick = safe[Math.floor(Math.random() * safe.length)];
           hintsLeft--;
           updateHintLabel();
+          var prevHint = hintIdx;
+          hintIdx = pick;
+          if (prevHint >= 0 && prevHint !== pick && cellEls[prevHint]) renderCell(prevHint);
+          renderCell(pick);
           var el = cellEls[pick];
-          el.classList.add("hint");
+          var scroller = document.querySelector(".board-scroll");
+          if (scroller) {
+            var er = el.getBoundingClientRect(), sr = scroller.getBoundingClientRect();
+            if (er.left < sr.left || er.right > sr.right) {
+              var delta = (er.left + er.width / 2) - (sr.left + sr.width / 2);
+              var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              scroller.scrollBy({ left: delta, behavior: reduced ? "auto" : "smooth" });
+            }
+          }
           if (hintTimer) clearTimeout(hintTimer);
-          hintTimer = setTimeout(function () { el.classList.remove("hint"); hintTimer = null; }, 1700);
+          hintTimer = setTimeout(function () { hintIdx = -1; el.classList.remove("hint"); hintTimer = null; }, 1700);
           sndHint();
           setStatus("Dica: a casa da linha " + (Math.floor(pick / cfg.cols) + 1) + ", coluna " + (pick % cfg.cols + 1) + " é segura — ela está piscando em amarelo. Restam " + hintsLeft + (hintsLeft === 1 ? " dica." : " dicas."));
         });
@@ -978,13 +1004,13 @@
           });
         });
 
-        document.getElementById("customGo").addEventListener("click", function () {
+        function startCustom() {
           var rows = parseInt(document.getElementById("inRows").value, 10) || 12;
           var cols = parseInt(document.getElementById("inCols").value, 10) || 16;
           var mines = parseInt(document.getElementById("inMines").value, 10) || 32;
           rows = Math.max(8, Math.min(24, rows));
           cols = Math.max(8, Math.min(30, cols));
-          mines = Math.max(10, Math.min(rows * cols - 10, mines));
+          mines = Math.max(10, Math.min(200, rows * cols - 10, mines));
           document.getElementById("inRows").value = rows;
           document.getElementById("inCols").value = cols;
           document.getElementById("inMines").value = mines;
@@ -992,6 +1018,12 @@
           diffKey = "custom";
           cfg = PRESETS.custom;
           newGame();
+        }
+        document.getElementById("customGo").addEventListener("click", startCustom);
+        customPanel.querySelectorAll("input").forEach(function (input) {
+          input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { e.preventDefault(); startCustom(); }
+          });
         });
 
         var resizeT = null;
