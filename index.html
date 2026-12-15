@@ -236,6 +236,9 @@
         -webkit-touch-callout: none;
       }
       .cell {
+        /* min-height: 0 desfaz a altura mínima genérica dos botões, que
+           deixava as casas retangulares (20×32) no Médio/Difícil no celular */
+        min-height: 0;
         width: var(--cell, 32px); height: var(--cell, 32px);
         display: grid; place-items: center;
         font-family: "Segoe UI", system-ui, sans-serif;
@@ -265,6 +268,8 @@
       }
       @keyframes hint-blink { from { filter: brightness(1); } to { filter: brightness(1.4); } }
       @media (prefers-reduced-motion: reduce) { .cell.hint { animation: none; } }
+      .cell.qmark { color: #b02020; }
+      @media (prefers-color-scheme: dark) { .cell.qmark { color: #ff8a8a; } }
       .cell.wrongflag { background: #e8a0a0; }
       @media (prefers-color-scheme: dark) { .cell.wrongflag { background: #6e3434; } }
       .cell .x { position: relative; }
@@ -409,10 +414,10 @@
     <div class="help">
       <h2>Como jogar</h2>
       <p><b>Toque / clique</b> numa casa para revelar. O número diz quantas minas existem nas 8 casas ao redor. Casa vazia abre as vizinhas de uma vez.</p>
-      <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto.</p>
+      <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto. Repetir na mesma casa troca a bandeira por <b>?</b> (dúvida) e depois limpa a marca, como no clássico.</p>
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — são 3 por partida.</p>
-      <p><b>Teclado:</b> as setas andam pelo tabuleiro, <b>Enter</b> abre a casa e <b>F</b> coloca ou tira a bandeira.</p>
+      <p><b>Teclado:</b> as setas andam pelo tabuleiro, <b>Enter</b> abre a casa e <b>F</b> alterna bandeira, <b>?</b> e nada.</p>
     </div>
 
     <script>
@@ -631,7 +636,7 @@
           flagsUsed = 0; openCount = 0;
           cells = []; cellEls = [];
           var total = cfg.rows * cfg.cols;
-          for (var i = 0; i < total; i++) cells.push({ mine: false, open: false, flag: false, count: 0 });
+          for (var i = 0; i < total; i++) cells.push({ mine: false, open: false, flag: false, q: false, count: 0 });
           boardEl.innerHTML = "";
           fitCells();
           for (var j = 0; j < total; j++) {
@@ -647,6 +652,11 @@
           }
           renderAll();
           updateCounter();
+          // O botão aceso é sempre a dificuldade do tabuleiro em jogo:
+          // abrir o painel Personalizado não troca a partida até o Jogar.
+          document.querySelectorAll(".diff-btn").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-diff") === diffKey ? "true" : "false");
+          });
           setFace("smile");
           // O modo bandeira continua ligado entre partidas: avisa no status
           // para o primeiro toque não virar bandeira de surpresa.
@@ -696,12 +706,17 @@
             }
           } else if (cell.flag) {
             if (over && !cell.mine) {
+              el.classList.add("wrongflag");
               el.innerHTML = '<span style="position:relative;display:grid;place-items:center;width:100%;height:100%">' + FLAG_SVG + '<span style="position:absolute;inset:0;display:grid;place-items:center">' + CROSS_SVG + '</span></span>';
               label += ": bandeira (não era mina)";
             } else {
               el.innerHTML = FLAG_SVG;
               label += ": com bandeira";
             }
+          } else if (cell.q) {
+            el.textContent = "?";
+            el.classList.add("qmark");
+            label += ": com interrogação (dúvida)";
           } else {
             label += ": fechada";
           }
@@ -729,6 +744,7 @@
             stats.games++;
             startTimer();
             updateStats();
+            setStatus("Partida começou! Use os números para deduzir onde estão as minas.");
           }
         }
 
@@ -742,7 +758,7 @@
           while (stack.length) {
             var cur = stack.pop(), cc = cells[cur];
             if (cc.open || cc.flag) continue;
-            cc.open = true; openCount++;
+            cc.open = true; cc.q = false; openCount++;
             if (cc.count === 0) neighbors(cur).forEach(function (nb) { if (!cells[nb].open) stack.push(nb); });
           }
           sndOpen();
@@ -754,8 +770,12 @@
           if (over) return;
           var cell = cells[i];
           if (cell.open) return;
-          cell.flag = !cell.flag;
-          flagsUsed += cell.flag ? 1 : -1;
+          // Ciclo do clássico: fechada -> bandeira -> ? (dúvida) -> fechada.
+          // Só a bandeira conta no contador e no atalho dos números;
+          // a casa com ? continua podendo ser revelada com um toque.
+          if (cell.flag) { cell.flag = false; cell.q = true; flagsUsed--; }
+          else if (cell.q) { cell.q = false; }
+          else { cell.flag = true; flagsUsed++; }
           sndFlag();
           updateCounter();
           renderCell(i);
@@ -789,7 +809,7 @@
           while (stack.length) {
             var cur = stack.pop(), cc = cells[cur];
             if (cc.open || cc.flag || cc.mine) continue;
-            cc.open = true; openCount++;
+            cc.open = true; cc.q = false; openCount++;
             if (cc.count === 0) neighbors(cur).forEach(function (nb) { if (!cells[nb].open) stack.push(nb); });
           }
         }
@@ -817,7 +837,7 @@
               saveBestTimes();
             }
             // marca as minas restantes com bandeira
-            cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.flag = true; flagsUsed++; renderCell(i); } });
+            cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.flag = true; c.q = false; flagsUsed++; renderCell(i); } });
             updateCounter();
             setFace("cool");
             if (isRecord) {
@@ -853,7 +873,7 @@
             // Segurar a casa no celular também dispara contextmenu em alguns
             // aparelhos: sem esta trava, a bandeira do toque longo era
             // colocada e tirada em seguida pelo mesmo gesto.
-            if (Date.now() - longPressAt < 900) return;
+            if (longPressed || Date.now() - longPressAt < 900) return;
             if (pressStart !== 0) {
               // O contextmenu chegou ANTES do toque longo (450ms): ele é o
               // gesto de bandeira, então cancela o temporizador para a
@@ -989,14 +1009,15 @@
         diffBtns.forEach(function (btn) {
           btn.addEventListener("click", function () {
             var key = btn.getAttribute("data-diff");
-            diffBtns.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
             if (key === "custom") {
               customPanel.classList.add("open");
-              // NÃO troca cfg/diffKey aqui: o tabuleiro em jogo continua o da
-              // dificuldade anterior até o botão Jogar aplicar os novos valores.
+              // NÃO troca cfg/diffKey nem acende o botão aqui: o tabuleiro em
+              // jogo continua o da dificuldade anterior até o botão Jogar
+              // aplicar os novos valores (newGame acende o botão certo).
               // Trocar cfg sem reconstruir o tabuleiro quebra placeMines/render.
               return; // espera o botão Jogar
             }
+            diffBtns.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
             customPanel.classList.remove("open");
             diffKey = key;
             cfg = PRESETS[key];
