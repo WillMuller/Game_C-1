@@ -406,6 +406,7 @@
         <span>Partidas: <b id="stGames">0</b></span>
         <span>Vitórias: <b id="stWins">0</b></span>
         <span>Vitórias seguidas: <b id="stStreak">0</b></span>
+        <span>Aproveitamento: <b id="stRate">—</b></span>
         <span>Melhor tempo: <b id="stBest">—</b></span>
         <span>Progresso: <b id="stProgress">0%</b></span>
       </div>
@@ -475,7 +476,7 @@
         var BEST_KEY = "campo-minado-melhores-tempos-v1";
         var loadedBest = loadBestTimes();
         var bestCustomCfg = loadedBest.customCfg || "";
-        var stats = { games: 0, wins: 0, streak: 0, best: loadedBest.best };
+        var stats = { games: 0, wins: 0, streak: 0, finished: 0, best: loadedBest.best };
         var audioCtx = null;
 
         /* ---------- recordes salvos no aparelho ---------- */
@@ -586,6 +587,11 @@
           document.getElementById("stGames").textContent = stats.games;
           document.getElementById("stWins").textContent = stats.wins;
           document.getElementById("stStreak").textContent = stats.streak;
+          // Aproveitamento conta só partidas encerradas (vitória ou derrota):
+          // abandonar uma partida no meio não derruba a porcentagem.
+          document.getElementById("stRate").textContent = stats.finished > 0
+            ? Math.round((stats.wins / stats.finished) * 100) + "% (" + stats.wins + "/" + stats.finished + ")"
+            : "—";
           var b = stats.best[diffKey];
           if (diffKey === "custom" && bestCustomCfg !== customSig(cfg)) b = undefined;
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
@@ -821,6 +827,7 @@
 
         function gameOver(didWin) {
           over = true; won = didWin;
+          stats.finished++;
           hintBtn.disabled = true;
           seconds = elapsedSeconds();
           timerEl.textContent = fmt3(seconds);
