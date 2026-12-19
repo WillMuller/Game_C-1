@@ -333,6 +333,12 @@
       .help b { color: #fff; }
       @media (prefers-color-scheme: dark) { .help { color: #c6ccd3; text-shadow: none; } .help b { color: #fff; } }
 
+      /* Chuva de confetes ao vencer (some sozinha, não bloqueia toques) */
+      .confetti {
+        position: fixed; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 50;
+      }
+
       @media (max-width: 420px) {
         .led { font-size: 1.35rem; }
         .face { width: 46px; height: 46px; }
@@ -433,6 +439,7 @@
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você, de preferência perto dos números já abertos — são 3 por partida.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha), <b>Enter</b> abre a casa e <b>F</b> alterna bandeira, <b>?</b> e nada.</p>
+      <p><b>Preferências:</b> a dificuldade, o tamanho do tabuleiro personalizado e o som ficam guardados neste aparelho — ao voltar, o jogo abre do jeito que você deixou. E vencer rende uma chuva de confetes.</p>
     </div>
 
     <script>
@@ -495,12 +502,40 @@
         var BEST_KEY = "campo-minado-melhores-tempos-v1";
         var loadedBest = loadBestTimes();
         var bestCustomCfg = loadedBest.customCfg || "";
+        var prefs = loadedBest.prefs || {};
+        // Volta do jeito que a pessoa deixou: dificuldade, tamanho
+        // personalizado e som guardados da visita anterior.
+        if (prefs.sound === false) soundOn = false;
+        // O tamanho personalizado volta mesmo se a última partida foi numa
+        // dificuldade pronta: abrir o painel já mostra os valores guardados.
+        if (prefs.rows || prefs.cols || prefs.mines) {
+          var pRows = Math.max(8, Math.min(24, parseInt(prefs.rows, 10) || 12));
+          var pCols = Math.max(8, Math.min(30, parseInt(prefs.cols, 10) || 16));
+          var pMines = Math.max(10, Math.min(200, pRows * pCols - 10, parseInt(prefs.mines, 10) || 32));
+          PRESETS.custom = { rows: pRows, cols: pCols, mines: pMines, label: "Personalizado" };
+          document.getElementById("inRows").value = pRows;
+          document.getElementById("inCols").value = pCols;
+          document.getElementById("inMines").value = pMines;
+        }
+        if (PRESETS[prefs.diff]) {
+          diffKey = prefs.diff;
+          baseCfg = PRESETS[diffKey];
+          cfg = baseCfg;
+        }
+        // O botão aceso acompanha a dificuldade restaurada (newGame também
+        // sincroniza, mas aqui a tela já nasce certa).
+        document.querySelectorAll(".diff-btn").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-diff") === diffKey ? "true" : "false");
+        });
+        soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        var sndWaves0 = soundBtn.querySelector(".snd-waves");
+        if (sndWaves0) sndWaves0.style.opacity = soundOn ? "1" : "0.25";
         var stats = { games: 0, wins: 0, streak: 0, finished: 0, best: loadedBest.best };
         var audioCtx = null;
 
         /* ---------- recordes salvos no aparelho ---------- */
         function loadBestTimes() {
-          var best = {}, customCfg = "";
+          var best = {}, customCfg = "", prefs = {};
           try {
             var raw = window.localStorage ? window.localStorage.getItem(BEST_KEY) : null;
             if (raw) {
@@ -512,11 +547,14 @@
               // O recorde personalizado só vale para o tamanho/minas em que
               // foi feito: 8×8 não se compara com 24×30.
               if (parsed && typeof parsed.customCfg === "string") customCfg = parsed.customCfg;
+              if (parsed && parsed.prefs && typeof parsed.prefs === "object") prefs = parsed.prefs;
             }
           } catch (e) { /* armazenamento indisponível: recordes valem só nesta sessão */ }
-          return { best: best, customCfg: customCfg };
+          return { best: best, customCfg: customCfg, prefs: prefs };
         }
-        function saveBestTimes() {
+        // Recordes e preferências moram juntos no mesmo registro guardado:
+        // gravar um nunca apaga o outro.
+        function saveStored() {
           try {
             if (!window.localStorage) return;
             var data = {};
@@ -524,9 +562,16 @@
               if (typeof stats.best[k] === "number") data[k] = stats.best[k];
             });
             if (bestCustomCfg) data.customCfg = bestCustomCfg;
+            data.prefs = {
+              diff: diffKey,
+              rows: PRESETS.custom.rows, cols: PRESETS.custom.cols, mines: PRESETS.custom.mines,
+              sound: soundOn
+            };
             window.localStorage.setItem(BEST_KEY, JSON.stringify(data));
           } catch (e) { /* sem armazenamento, sem problema */ }
         }
+        function saveBestTimes() { saveStored(); }
+        function savePrefs() { saveStored(); }
         function customSig(c) { return c.rows + "×" + c.cols + "·" + c.mines; }
         function updateRecords() {
           ["facil", "medio", "dificil", "custom"].forEach(function (k) {
@@ -579,6 +624,48 @@
         function sndFlag()  { beep(760, 0.07, "square", 0.03); }
         function sndWin()   { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, "square", 0.04); }, i * 110); }); }
         function sndBoom()  { beep(90, 0.5, "sawtooth", 0.09); setTimeout(function () { beep(55, 0.6, "sawtooth", 0.07); }, 60); }
+
+        /* ---------- confetes ao vencer ---------- */
+        function confettiRain() {
+          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          var old = document.querySelector(".confetti");
+          if (old) old.remove();
+          var cv = document.createElement("canvas");
+          cv.className = "confetti";
+          cv.setAttribute("aria-hidden", "true");
+          document.body.appendChild(cv);
+          var ctx = cv.getContext("2d");
+          if (!ctx) { cv.remove(); return; }
+          var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+          var colors = ["#d81f26", "#1a56db", "#1e7d1e", "#f5b921", "#0e7d86", "#ffd83d"];
+          var pieces = [];
+          for (var i = 0; i < 110; i++) {
+            pieces.push({
+              x: Math.random() * W, y: Math.random() * H * 0.45 - 20,
+              w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+              vy: 2.2 + Math.random() * 2.6, vx: -1.1 + Math.random() * 2.2,
+              rot: Math.random() * Math.PI, vr: -0.14 + Math.random() * 0.28,
+              color: colors[i % colors.length]
+            });
+          }
+          var start = Date.now();
+          (function frame() {
+            var t = Date.now() - start;
+            ctx.clearRect(0, 0, W, H);
+            pieces.forEach(function (p) {
+              p.x += p.vx + Math.sin((t / 320) + p.rot) * 0.7;
+              p.y += p.vy; p.rot += p.vr;
+              ctx.save();
+              ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+              ctx.globalAlpha = t > 1500 ? Math.max(0, 1 - (t - 1500) / 500) : 1;
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            });
+            if (t < 2000) requestAnimationFrame(frame);
+            else cv.remove();
+          })();
+        }
 
         /* ---------- helpers ---------- */
         function idx(r, c) { return r * cfg.cols + c; }
@@ -908,6 +995,8 @@
               setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆", "win");
             }
             sndWin();
+            confettiRain();
+            if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
           } else {
             stats.streak = 0;
             cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.open = true; } renderCell(i); });
@@ -1093,6 +1182,7 @@
           soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
           var waves = soundBtn.querySelector(".snd-waves");
           if (waves) waves.style.opacity = soundOn ? "1" : "0.25";
+          savePrefs();
           if (soundOn) sndFlag();
         });
 
@@ -1113,6 +1203,7 @@
             customPanel.classList.remove("open");
             diffKey = key;
             baseCfg = PRESETS[key];
+            savePrefs();
             newGame();
           });
         });
@@ -1136,6 +1227,7 @@
           PRESETS.custom = { rows: rows, cols: cols, mines: mines, label: "Personalizado" };
           diffKey = "custom";
           baseCfg = PRESETS.custom;
+          savePrefs();
           newGame();
         }
         document.getElementById("customGo").addEventListener("click", startCustom);
