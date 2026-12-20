@@ -428,6 +428,7 @@
         <span title="Vitórias seguidas nesta sessão; zera ao perder">Vitórias seguidas: <b id="stStreak">0</b></span>
         <span>Melhor tempo: <b id="stBest">—</b></span>
         <span>Progresso: <b id="stProgress">0%</b></span>
+        <span title="Desafio: vencer a partida sem usar nenhuma dica">Desafio sem dica: <b id="stNoHint">valendo</b></span>
       </div>
     </div>
 
@@ -437,6 +438,7 @@
       <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto. Repetir na mesma casa troca a bandeira por <b>?</b> (dúvida) e depois limpa a marca, como no clássico.</p>
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você, de preferência perto dos números já abertos — são 3 por partida.</p>
+      <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha), <b>Enter</b> abre a casa e <b>F</b> alterna bandeira, <b>?</b> e nada.</p>
       <p><b>Preferências:</b> a dificuldade, o tamanho do tabuleiro personalizado e o som ficam guardados neste aparelho — ao voltar, o jogo abre do jeito que você deixou. E vencer rende uma chuva de confetes.</p>
@@ -527,6 +529,9 @@
         document.querySelectorAll(".diff-btn").forEach(function (b) {
           b.setAttribute("aria-pressed", b.getAttribute("data-diff") === diffKey ? "true" : "false");
         });
+        // Voltando numa partida personalizada, o painel de tamanhos abre
+        // junto, igual a quando se clica em Jogar.
+        if (diffKey === "custom") document.getElementById("customPanel").classList.add("open");
         soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
         var sndWaves0 = soundBtn.querySelector(".snd-waves");
         if (sndWaves0) sndWaves0.style.opacity = soundOn ? "1" : "0.25";
@@ -710,6 +715,12 @@
           var b = stats.best[diffKey];
           if (diffKey === "custom" && bestCustomCfg !== customSig(baseCfg)) b = undefined;
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
+          var noHintEl = document.getElementById("stNoHint");
+          if (noHintEl) {
+            noHintEl.textContent = (over && won && hintsLeft === 3) ? "cumprido! ★"
+              : over ? "—"
+              : hintsLeft === 3 ? "valendo" : "dica usada";
+          }
           updateRecords();
         }
 
@@ -988,11 +999,12 @@
             cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.flag = true; c.q = false; flagsUsed++; renderCell(i); } });
             updateCounter();
             setFace("cool");
+            var perfect = hintsLeft === 3;
             if (isRecord) {
               showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sig : ""), seconds, prev);
-              setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆", "win");
+              setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : ""), "win");
             } else {
-              setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆", "win");
+              setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : ""), "win");
             }
             sndWin();
             confettiRain();
@@ -1151,6 +1163,7 @@
           var pick = pool[Math.floor(Math.random() * pool.length)];
           hintsLeft--;
           updateHintLabel();
+          updateStats(); // o desafio sem dica deixa de valer
           var prevHint = hintIdx;
           hintIdx = pick;
           if (prevHint >= 0 && prevHint !== pick && cellEls[prevHint]) renderCell(prevHint);
