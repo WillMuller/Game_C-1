@@ -331,6 +331,7 @@
       .help h2 { font-size: .95rem; margin: 0 0 4px; }
       .help p { margin: 0 0 6px; }
       .help b { color: #fff; }
+      .help .sign { margin-top: 12px; font-size: .8rem; opacity: .85; }
       @media (prefers-color-scheme: dark) { .help { color: #c6ccd3; text-shadow: none; } .help b { color: #fff; } }
 
       /* Chuva de confetes ao vencer (some sozinha, não bloqueia toques) */
@@ -425,6 +426,7 @@
         <span>Partidas: <b id="stGames">0</b></span>
         <span>Vitórias: <b id="stWins">0</b></span>
         <span>Aproveitamento: <b id="stRate">—</b></span>
+        <span title="Vitórias e partidas encerradas guardadas neste aparelho, somando todas as dificuldades">Total neste aparelho: <b id="stLifetime">—</b></span>
         <span title="Vitórias seguidas nesta sessão; zera ao perder">Vitórias seguidas: <b id="stStreak">0</b></span>
         <span>Melhor tempo: <b id="stBest">—</b></span>
         <span>Progresso: <b id="stProgress">0%</b></span>
@@ -439,9 +441,10 @@
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você, de preferência perto dos números já abertos — são 3 por partida.</p>
       <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo.</p>
-      <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado. Numa tela larga, ele volta ao formato clássico.</p>
+      <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha), <b>Enter</b> abre a casa e <b>F</b> alterna bandeira, <b>?</b> e nada.</p>
-      <p><b>Preferências:</b> a dificuldade, o tamanho do tabuleiro personalizado e o som ficam guardados neste aparelho — ao voltar, o jogo abre do jeito que você deixou. E vencer rende uma chuva de confetes.</p>
+      <p><b>Preferências:</b> a dificuldade, o tamanho do tabuleiro personalizado e o som ficam guardados neste aparelho — ao voltar, o jogo abre do jeito que você deixou. O total de partidas e vitórias neste aparelho também fica guardado, somando todas as dificuldades. E vencer rende uma chuva de confetes.</p>
+      <p class="sign">Willian Muller · @WillMuller</p>
     </div>
 
     <script>
@@ -536,11 +539,12 @@
         var sndWaves0 = soundBtn.querySelector(".snd-waves");
         if (sndWaves0) sndWaves0.style.opacity = soundOn ? "1" : "0.25";
         var stats = { games: 0, wins: 0, streak: 0, finished: 0, best: loadedBest.best };
+        var lifetime = loadedBest.lifetime || { finished: 0, wins: 0 };
         var audioCtx = null;
 
         /* ---------- recordes salvos no aparelho ---------- */
         function loadBestTimes() {
-          var best = {}, customCfg = "", prefs = {};
+          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 };
           try {
             var raw = window.localStorage ? window.localStorage.getItem(BEST_KEY) : null;
             if (raw) {
@@ -553,9 +557,16 @@
               // foi feito: 8×8 não se compara com 24×30.
               if (parsed && typeof parsed.customCfg === "string") customCfg = parsed.customCfg;
               if (parsed && parsed.prefs && typeof parsed.prefs === "object") prefs = parsed.prefs;
+              // Total de partidas encerradas e vitórias neste aparelho,
+              // somando todas as dificuldades.
+              if (parsed && parsed.lifetime && typeof parsed.lifetime === "object") {
+                var lf = Math.floor(parsed.lifetime.finished), lw = Math.floor(parsed.lifetime.wins);
+                if (isFinite(lf) && lf > 0) lifetime.finished = lf;
+                if (isFinite(lw) && lw > 0) lifetime.wins = Math.min(lw, lifetime.finished);
+              }
             }
           } catch (e) { /* armazenamento indisponível: recordes valem só nesta sessão */ }
-          return { best: best, customCfg: customCfg, prefs: prefs };
+          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime };
         }
         // Recordes e preferências moram juntos no mesmo registro guardado:
         // gravar um nunca apaga o outro.
@@ -567,6 +578,7 @@
               if (typeof stats.best[k] === "number") data[k] = stats.best[k];
             });
             if (bestCustomCfg) data.customCfg = bestCustomCfg;
+            if (lifetime.finished > 0) data.lifetime = { finished: lifetime.finished, wins: lifetime.wins };
             data.prefs = {
               diff: diffKey,
               rows: PRESETS.custom.rows, cols: PRESETS.custom.cols, mines: PRESETS.custom.mines,
@@ -712,6 +724,14 @@
           document.getElementById("stRate").textContent = stats.finished > 0
             ? Math.round((stats.wins / stats.finished) * 100) + "% (" + stats.wins + "/" + stats.finished + ")"
             : "—";
+          var lifetimeEl = document.getElementById("stLifetime");
+          if (lifetimeEl) {
+            lifetimeEl.textContent = lifetime.finished > 0
+              ? lifetime.wins + (lifetime.wins === 1 ? " vitória" : " vitórias") +
+                " em " + lifetime.finished + (lifetime.finished === 1 ? " partida" : " partidas") +
+                " (" + Math.round((lifetime.wins / lifetime.finished) * 100) + "%)"
+              : "—";
+          }
           var b = stats.best[diffKey];
           if (diffKey === "custom" && bestCustomCfg !== customSig(baseCfg)) b = undefined;
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
@@ -745,7 +765,10 @@
           var wrap = document.querySelector(".board-scroll");
           var avail = (wrap && wrap.clientWidth) ? wrap.clientWidth - 10 : Math.min(window.innerWidth - 58, 606);
           var size = Math.floor(avail / cfg.cols);
-          size = Math.max(18, Math.min(38, size)); // 18 faz o Médio (16 colunas) caber num celular de 360px sem rolar de lado
+          // Sem piso de 18px: um personalizado grande e quadrado (24 × 24)
+          // rolava de lado no celular. A casa encolhe até caber na largura
+          // (o Médio e o Difícil virado, com 16 colunas, não mudam).
+          size = Math.max(12, Math.min(38, size));
           boardEl.style.setProperty("--cell", size + "px");
           boardEl.style.gridTemplateColumns = "repeat(" + cfg.cols + ", var(--cell))";
         }
@@ -980,6 +1003,11 @@
         function gameOver(didWin) {
           over = true; won = didWin;
           stats.finished++;
+          // O total no aparelho conta só partidas encerradas, igual ao
+          // aproveitamento da sessão: abandonar no meio não entra.
+          lifetime.finished++;
+          if (didWin) lifetime.wins++;
+          saveStored();
           hintBtn.disabled = true;
           seconds = elapsedSeconds();
           timerEl.textContent = fmt3(seconds);
