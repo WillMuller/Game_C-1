@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Campo Minado clássico: revele as casas, deduza onde estão as minas pelos números e marque com bandeiras. Fácil, Médio, Difícil e tabuleiro personalizado." />
+    <meta name="description" content="Campo Minado clássico: revele as casas, deduza onde estão as minas pelos números e marque com bandeiras. Fácil, Médio, Difícil, personalizado e modo sem chute, solucionável só por lógica." />
     <link rel="icon" href="data:," />
     <title>Campo Minado</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -160,6 +160,34 @@
         box-shadow: inset 0 0 0 2px var(--accent);
       }
       .diff-btn[aria-pressed="true"] small { color: var(--ink); }
+
+      /* ---------- Modo sem chute ---------- */
+      .noguess-btn {
+        width: 100%; margin-top: 6px;
+        display: flex; align-items: center; gap: 9px; text-align: left;
+        font: inherit; font-weight: 700; font-size: .88rem;
+        padding: 8px 12px; min-height: 44px; cursor: pointer;
+        background: var(--panel); color: var(--ink);
+        border: 2.5px solid;
+        border-color: var(--panel-edge-light) var(--panel-edge-darker) var(--panel-edge-darker) var(--panel-edge-light);
+      }
+      .noguess-btn svg { width: 20px; height: 20px; flex: none; }
+      .noguess-btn small { display: block; font-weight: 600; font-size: .72rem; color: var(--ink-soft); margin-top: 1px; }
+      .noguess-btn .state {
+        margin-left: auto; flex: none;
+        font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        padding: 3px 9px; color: var(--ink-soft);
+        border: 2px solid;
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        background: var(--cell-open);
+      }
+      .noguess-btn[aria-pressed="true"] {
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        background: var(--cell-open);
+        box-shadow: inset 0 0 0 2px var(--accent);
+      }
+      .noguess-btn[aria-pressed="true"] small { color: var(--ink); }
+      .noguess-btn[aria-pressed="true"] .state { background: var(--accent); color: var(--accent-ink); border-color: var(--panel-edge-darker); }
 
       .custom {
         display: none; flex-wrap: wrap; gap: 8px; align-items: end;
@@ -383,6 +411,12 @@
         <button class="go" id="customGo">Jogar</button>
       </div>
 
+      <button class="noguess-btn" id="noGuessBtn" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 20 5.4v6.1c0 5-3.4 8.2-8 9.9-4.6-1.7-8-4.9-8-9.9V5.4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m8.2 12 2.6 2.6 5-5.4" fill="none" stroke="#1d7a35" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Sem chute<small>Tabuleiro garantido: dá para vencer só com lógica, sem adivinhar</small></span>
+        <span class="state" id="noGuessState">Desligado</span>
+      </button>
+
       <div class="records" aria-label="Melhores tempos por dificuldade">
         <h2>Recordes neste aparelho</h2>
         <ul>
@@ -428,6 +462,7 @@
         <span>Aproveitamento: <b id="stRate">—</b></span>
         <span title="Vitórias e partidas encerradas guardadas neste aparelho, somando todas as dificuldades">Total neste aparelho: <b id="stLifetime">—</b></span>
         <span title="Vitórias seguidas nesta sessão; zera ao perder">Vitórias seguidas: <b id="stStreak">0</b></span>
+        <span title="Maior sequência de vitórias seguidas já alcançada neste aparelho; perder zera a sequência atual, não este recorde">Melhor sequência: <b id="stBestStreak">0</b></span>
         <span>Melhor tempo: <b id="stBest">—</b></span>
         <span>Progresso: <b id="stProgress">0%</b></span>
         <span title="Desafio: vencer a partida sem usar nenhuma dica">Desafio sem dica: <b id="stNoHint">valendo</b></span>
@@ -441,9 +476,10 @@
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você, de preferência perto dos números já abertos — são 3 por partida.</p>
       <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo.</p>
+      <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha), <b>Enter</b> abre a casa e <b>F</b> alterna bandeira, <b>?</b> e nada.</p>
-      <p><b>Preferências:</b> a dificuldade, o tamanho do tabuleiro personalizado e o som ficam guardados neste aparelho — ao voltar, o jogo abre do jeito que você deixou. O total de partidas e vitórias neste aparelho também fica guardado, somando todas as dificuldades. E vencer rende uma chuva de confetes.</p>
+      <p><b>Preferências:</b> a dificuldade, o tamanho do tabuleiro personalizado e o som ficam guardados neste aparelho — ao voltar, o jogo abre do jeito que você deixou. O total de partidas e vitórias neste aparelho também fica guardado, somando todas as dificuldades, assim como a melhor sequência de vitórias seguidas já alcançada — perder zera a sequência atual, mas não apaga esse recorde. E vencer rende uma chuva de confetes.</p>
       <p class="sign">Willian Muller · @WillMuller</p>
     </div>
 
@@ -501,6 +537,9 @@
         var started = false, over = false, won = false;
         var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null, startMs = 0;
         var flagMode = false, soundOn = true;
+        var noGuess = false;        // modo sem chute ligado (preferência)
+        var boardNoGuess = false;   // o tabuleiro em jogo foi gerado sem chute
+        var generating = false, genToken = 0; // geração do tabuleiro sem chute
         var hintsLeft = 3, hintTimer = null, hintIdx = -1;
         var focusIdx = 0;   // casa que recebe o Tab (as outras andam pelas setas)
         var warnActive = false; // aviso temporário no status, limpo na próxima jogada boa
@@ -511,6 +550,7 @@
         // Volta do jeito que a pessoa deixou: dificuldade, tamanho
         // personalizado e som guardados da visita anterior.
         if (prefs.sound === false) soundOn = false;
+        if (prefs.noGuess === true) noGuess = true;
         // O tamanho personalizado volta mesmo se a última partida foi numa
         // dificuldade pronta: abrir o painel já mostra os valores guardados.
         if (prefs.rows || prefs.cols || prefs.mines) {
@@ -535,16 +575,26 @@
         // Voltando numa partida personalizada, o painel de tamanhos abre
         // junto, igual a quando se clica em Jogar.
         if (diffKey === "custom") document.getElementById("customPanel").classList.add("open");
+        var noGuessBtn = document.getElementById("noGuessBtn");
+        var noGuessState = document.getElementById("noGuessState");
+        function syncNoGuessBtn() {
+          noGuessBtn.setAttribute("aria-pressed", noGuess ? "true" : "false");
+          noGuessState.textContent = noGuess ? "Ligado" : "Desligado";
+        }
+        syncNoGuessBtn();
         soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
         var sndWaves0 = soundBtn.querySelector(".snd-waves");
         if (sndWaves0) sndWaves0.style.opacity = soundOn ? "1" : "0.25";
         var stats = { games: 0, wins: 0, streak: 0, finished: 0, best: loadedBest.best };
         var lifetime = loadedBest.lifetime || { finished: 0, wins: 0 };
+        // Recorde de vitórias seguidas neste aparelho: sobrevive entre
+        // visitas e não zera ao perder (quem zera é a sequência atual).
+        var bestStreak = loadedBest.bestStreak || 0;
         var audioCtx = null;
 
         /* ---------- recordes salvos no aparelho ---------- */
         function loadBestTimes() {
-          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 };
+          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 }, bestStreak = 0;
           try {
             var raw = window.localStorage ? window.localStorage.getItem(BEST_KEY) : null;
             if (raw) {
@@ -564,9 +614,13 @@
                 if (isFinite(lf) && lf > 0) lifetime.finished = lf;
                 if (isFinite(lw) && lw > 0) lifetime.wins = Math.min(lw, lifetime.finished);
               }
+              // Melhor sequência de vitórias seguidas já alcançada aqui.
+              if (parsed && typeof parsed.bestStreak === "number" && isFinite(parsed.bestStreak) && parsed.bestStreak > 0) {
+                bestStreak = Math.floor(parsed.bestStreak);
+              }
             }
           } catch (e) { /* armazenamento indisponível: recordes valem só nesta sessão */ }
-          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime };
+          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime, bestStreak: bestStreak };
         }
         // Recordes e preferências moram juntos no mesmo registro guardado:
         // gravar um nunca apaga o outro.
@@ -579,10 +633,11 @@
             });
             if (bestCustomCfg) data.customCfg = bestCustomCfg;
             if (lifetime.finished > 0) data.lifetime = { finished: lifetime.finished, wins: lifetime.wins };
+            if (bestStreak > 0) data.bestStreak = bestStreak;
             data.prefs = {
               diff: diffKey,
               rows: PRESETS.custom.rows, cols: PRESETS.custom.cols, mines: PRESETS.custom.mines,
-              sound: soundOn
+              sound: soundOn, noGuess: noGuess
             };
             window.localStorage.setItem(BEST_KEY, JSON.stringify(data));
           } catch (e) { /* sem armazenamento, sem problema */ }
@@ -719,6 +774,8 @@
           document.getElementById("stGames").textContent = stats.games;
           document.getElementById("stWins").textContent = stats.wins;
           document.getElementById("stStreak").textContent = stats.streak;
+          var bestStreakEl = document.getElementById("stBestStreak");
+          if (bestStreakEl) bestStreakEl.textContent = Math.max(bestStreak, stats.streak);
           // Aproveitamento conta só partidas encerradas (vitória ou derrota):
           // abandonar uma partida no meio não derruba a porcentagem.
           document.getElementById("stRate").textContent = stats.finished > 0
@@ -795,6 +852,7 @@
           document.querySelector(".window").style.maxWidth =
             cfg.cols >= 24 ? "980px" : cfg.cols >= 17 ? "760px" : "640px";
           stopTimer();
+          genToken++; generating = false; boardNoGuess = false;
           hideRecordBanner();
           if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
           hintIdx = -1;
@@ -836,11 +894,13 @@
           // para o primeiro toque não virar bandeira de surpresa.
           setStatus(flagMode
             ? "Modo bandeira ligado: tocar coloca ou tira a bandeira. Desligue para revelar a primeira casa."
-            : "Toque numa casa para começar. O primeiro toque nunca tem mina.");
+            : noGuess
+              ? "Modo sem chute ligado: toque numa casa e o tabuleiro nasce solucionável só por lógica."
+              : "Toque numa casa para começar. O primeiro toque nunca tem mina.");
           updateStats();
         }
 
-        function placeMines(safeIdx) {
+        function randomMineList(safeIdx) {
           var total = cfg.rows * cfg.cols;
           var banned = {};
           banned[safeIdx] = true;
@@ -852,14 +912,135 @@
             var m = Math.floor(Math.random() * (k + 1));
             var t = spots[k]; spots[k] = spots[m]; spots[m] = t;
           }
-          var nMines = Math.min(cfg.mines, spots.length);
-          for (var s = 0; s < nMines; s++) cells[spots[s]].mine = true;
+          return spots.slice(0, Math.min(cfg.mines, spots.length));
+        }
+        function applyMines(mineList) {
+          var total = cfg.rows * cfg.cols;
+          mineList.forEach(function (i) { cells[i].mine = true; });
           for (var c = 0; c < total; c++) {
             if (cells[c].mine) continue;
             var cnt = 0;
             neighbors(c).forEach(function (nb) { if (cells[nb].mine) cnt++; });
             cells[c].count = cnt;
           }
+        }
+        function placeMines(safeIdx) { applyMines(randomMineList(safeIdx)); }
+
+        /* ---------- modo sem chute: tabuleiro solucionável por lógica ----------
+           Gera tabuleiros e testa cada um com um resolvedor que só usa
+           dedução: número com bandeiras suficientes abre o resto, número
+           cercado só de minas marca tudo, e a regra do subconjunto (se as
+           casas de um número estão dentro das de outro, a diferença se
+           resolve). Se o resolvedor limpa o campo a partir da primeira
+           casa, o tabuleiro não exige chute nenhum. */
+        var neighborCache = {};
+        function neighborLists() {
+          var key = cfg.rows + "x" + cfg.cols;
+          if (!neighborCache[key]) {
+            var lists = [];
+            for (var i = 0; i < cfg.rows * cfg.cols; i++) lists.push(neighbors(i));
+            neighborCache[key] = lists;
+          }
+          return neighborCache[key];
+        }
+        function isSolvable(mineList, safeIdx) {
+          var total = cfg.rows * cfg.cols, NL = neighborLists();
+          var counts = [], opened = [], flagged = [], i;
+          for (i = 0; i < total; i++) { counts.push(0); opened.push(false); flagged.push(false); }
+          mineList.forEach(function (m) {
+            NL[m].forEach(function (n) { counts[n]++; });
+          });
+          var openSim = 0;
+          function revealSim(start) {
+            var stack = [start];
+            while (stack.length) {
+              var cur = stack.pop();
+              if (opened[cur] || flagged[cur]) continue;
+              opened[cur] = true; openSim++;
+              if (counts[cur] === 0) NL[cur].forEach(function (n) { if (!opened[n]) stack.push(n); });
+            }
+          }
+          revealSim(safeIdx);
+          var target = total - mineList.length;
+          while (openSim < target) {
+            var progress = false, constraints = [];
+            for (i = 0; i < total; i++) {
+              if (!opened[i] || counts[i] === 0) continue;
+              var closed = [], flags = 0;
+              NL[i].forEach(function (n) {
+                if (flagged[n]) flags++;
+                else if (!opened[n]) closed.push(n);
+              });
+              if (!closed.length) continue;
+              var rem = counts[i] - flags;
+              constraints.push({ closed: closed, rem: rem });
+              if (rem === 0) { closed.forEach(revealSim); progress = true; }
+              else if (rem === closed.length) {
+                closed.forEach(function (n) { flagged[n] = true; });
+                progress = true;
+              }
+            }
+            if (openSim >= target) break;
+            if (progress) continue;
+            // Regra do subconjunto, só quando as regras básicas travam.
+            var seen = {}, uniq = [];
+            constraints.forEach(function (k) {
+              var key = k.closed.join(",") + "|" + k.rem;
+              if (!seen[key]) { seen[key] = true; uniq.push(k); }
+            });
+            var found = false;
+            outer:
+            for (var a = 0; a < uniq.length; a++) {
+              for (var b = 0; b < uniq.length; b++) {
+                var A = uniq[a], B = uniq[b];
+                if (A.closed.length >= B.closed.length) continue;
+                var inB = {}, inA = {};
+                B.closed.forEach(function (n) { inB[n] = true; });
+                A.closed.forEach(function (n) { inA[n] = true; });
+                var subset = A.closed.every(function (n) { return inB[n]; });
+                if (!subset) continue;
+                var diff = B.closed.filter(function (n) { return !inA[n]; });
+                var d = B.rem - A.rem;
+                if (d === 0) { diff.forEach(revealSim); found = true; break outer; }
+                if (d === diff.length) {
+                  diff.forEach(function (n) { flagged[n] = true; });
+                  found = true; break outer;
+                }
+              }
+            }
+            if (!found) return false;
+          }
+          return true;
+        }
+        function startNoGuessGame(safeIdx) {
+          generating = true;
+          var token = ++genToken;
+          var deadline = Date.now() + 5000;
+          setFace("ooh");
+          setStatus("Gerando um tabuleiro sem chute… conferindo se ele se resolve só por lógica.");
+          function finish(mineList, guaranteed) {
+            generating = false;
+            boardNoGuess = guaranteed;
+            applyMines(mineList);
+            beginGame(guaranteed
+              ? "Tabuleiro sem chute pronto! Dá para vencer só deduzindo pelos números."
+              : "Não achei um tabuleiro sem chute a tempo neste tamanho — este pode exigir um chute no fim.");
+            setFace("smile");
+            doReveal(safeIdx);
+          }
+          function chunk() {
+            if (token !== genToken) return; // novo jogo cancelou a geração
+            var sliceStart = Date.now();
+            // Fatias curtas: a tela continua respondendo enquanto gera.
+            while (Date.now() - sliceStart < 14) {
+              var mineList = randomMineList(safeIdx);
+              if (isSolvable(mineList, safeIdx)) { finish(mineList, true); return; }
+              if (Date.now() > deadline) { finish(randomMineList(safeIdx), false); return; }
+            }
+            setTimeout(chunk, 0);
+          }
+          // Um respiro para o aviso aparecer antes de gerar.
+          setTimeout(chunk, 40);
         }
 
         /* ---------- rendering ---------- */
@@ -911,26 +1092,32 @@
         }
 
         /* ---------- game actions ---------- */
-        function beginIfNeeded(i) {
-          if (!started) {
-            placeMines(i);
-            started = true;
-            stats.games++;
-            startTimer();
-            updateStats();
-            setStatus("Partida começou! Use os números para deduzir onde estão as minas.");
-          }
+        function beginGame(msg) {
+          started = true;
+          stats.games++;
+          startTimer();
+          updateStats();
+          setStatus(msg || "Partida começou! Use os números para deduzir onde estão as minas.");
         }
 
         function reveal(i) {
-          if (over) return;
+          if (over || generating) return;
           var cell = cells[i];
           if (cell.open) return;
           if (cell.flag) {
             setStatus("Essa casa está com bandeira e não abre. Segure a casa (ou ligue o Modo bandeira e toque) para tirar a bandeira.", null, true);
             return;
           }
-          beginIfNeeded(i);
+          if (!started) {
+            if (noGuess) { startNoGuessGame(i); return; }
+            placeMines(i);
+            beginGame();
+          }
+          doReveal(i);
+        }
+
+        function doReveal(i) {
+          var cell = cells[i];
           if (cell.mine) { cell.open = true; cell.exploded = true; return gameOver(false); }
           var stack = [i];
           while (stack.length) {
@@ -946,7 +1133,7 @@
         }
 
         function toggleFlag(i) {
-          if (over) return;
+          if (over || generating) return;
           var cell = cells[i];
           if (cell.open) return;
           // Ciclo do clássico: fechada -> bandeira -> ? (dúvida) -> fechada.
@@ -962,7 +1149,7 @@
         }
 
         function chord(i) {
-          if (over) return;
+          if (over || generating) return;
           var cell = cells[i];
           if (!cell.open || cell.mine || cell.count === 0) return;
           var ns = neighbors(i), flagCount = 0;
@@ -1015,6 +1202,10 @@
           if (didWin) {
             stats.wins++;
             stats.streak++;
+            // A melhor sequência só sobe: quando a atual passa do recorde
+            // guardado, o recorde acompanha (e fica salvo no aparelho).
+            if (stats.streak > bestStreak) bestStreak = stats.streak;
+            saveStored();
             var sig = diffKey === "custom" ? customSig(baseCfg) : "";
             var prev = (diffKey === "custom" && bestCustomCfg !== sig) ? undefined : stats.best[diffKey];
             var isRecord = (typeof prev !== "number") || seconds < prev;
@@ -1028,11 +1219,13 @@
             updateCounter();
             setFace("cool");
             var perfect = hintsLeft === 3;
+            var extras = (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : "") +
+              (boardNoGuess ? " E foi sem chute: só lógica, do começo ao fim. ✓" : "");
             if (isRecord) {
               showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sig : ""), seconds, prev);
-              setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : ""), "win");
+              setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + extras, "win");
             } else {
-              setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : ""), "win");
+              setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + extras, "win");
             }
             sndWin();
             confettiRain();
@@ -1078,7 +1271,7 @@
           });
 
           el.addEventListener("pointerdown", function (e) {
-            if (over) return;
+            if (over || generating) return;
             if (e.button === 2) return;
             longPressed = false; pressStart = Date.now();
             if (!cells[i].open) setFace("ooh");
@@ -1160,12 +1353,13 @@
         flagModeBtn.addEventListener("click", function () {
           flagMode = !flagMode;
           flagModeBtn.setAttribute("aria-pressed", flagMode ? "true" : "false");
-          // Depois do fim da partida, não apaga a mensagem de vitória/derrota.
-          if (!over) setStatus(flagMode ? "Modo bandeira ligado: tocar numa casa coloca ou tira a bandeira." : "Modo bandeira desligado: tocar revela a casa. Segure para pôr bandeira.");
+          // Depois do fim da partida, não apaga a mensagem de vitória/derrota;
+          // durante a geração sem chute, o aviso de geração fica na tela.
+          if (!over && !generating) setStatus(flagMode ? "Modo bandeira ligado: tocar numa casa coloca ou tira a bandeira." : "Modo bandeira desligado: tocar revela a casa. Segure para pôr bandeira.");
         });
 
         hintBtn.addEventListener("click", function () {
-          if (over) return; // botão desabilitado no fim: não apaga a mensagem de vitória/derrota
+          if (over || generating) return; // botão desabilitado no fim: não apaga a mensagem de vitória/derrota
           if (!started) { setStatus("A dica vem depois da primeira casa aberta. Toque numa casa para começar."); return; }
           if (hintsLeft <= 0) { setStatus("As 3 dicas desta partida acabaram. Na próxima partida elas voltam!"); return; }
           var safe = [], flaggedSafe = 0;
@@ -1216,6 +1410,23 @@
           hintTimer = setTimeout(function () { hintIdx = -1; el.classList.remove("hint"); hintTimer = null; }, 1700);
           sndHint();
           setStatus("Dica: a casa da linha " + (Math.floor(pick / cfg.cols) + 1) + ", coluna " + (pick % cfg.cols + 1) + " é segura — ela está piscando em amarelo. Restam " + hintsLeft + (hintsLeft === 1 ? " dica." : " dicas."));
+        });
+
+        noGuessBtn.addEventListener("click", function () {
+          if (generating) return; // a geração em curso termina com a escolha atual
+          noGuess = !noGuess;
+          syncNoGuessBtn();
+          savePrefs();
+          if (over) return; // não apaga a mensagem de vitória/derrota
+          if (started) {
+            setStatus(noGuess
+              ? "Sem chute ligado: vale a partir da próxima partida (este tabuleiro já nasceu)."
+              : "Sem chute desligado: vale a partir da próxima partida.");
+          } else {
+            setStatus(noGuess
+              ? "Modo sem chute ligado: toque numa casa e o tabuleiro nasce solucionável só por lógica."
+              : "Modo sem chute desligado: tabuleiro comum, como no clássico.");
+          }
         });
 
         soundBtn.addEventListener("click", function () {
