@@ -37,7 +37,7 @@
         --record-ink: #4a3800;
         --record-line: #b8860b;
         --n1:#1a56db; --n2:#1e7d1e; --n3:#d81f26; --n4:#12127a;
-        --n5:#7a1212; --n6:#0e7d86; --n7:#202226; --n8:#6d7278;
+        --n5:#7a1212; --n6:#0a6b73; --n7:#202226; --n8:#565b61;
         --shadow: rgba(20, 26, 32, .35);
       }
       @media (prefers-color-scheme: dark) {
@@ -147,7 +147,7 @@
       .diff-btn {
         flex: 1 1 auto;
         font: inherit; font-weight: 700; font-size: .86rem;
-        padding: 8px 10px; min-height: 40px;
+        padding: 8px 10px; min-height: 44px;
         background: var(--panel); color: var(--ink);
         border: 2.5px solid;
         border-color: var(--panel-edge-light) var(--panel-edge-darker) var(--panel-edge-darker) var(--panel-edge-light);
@@ -161,8 +161,8 @@
       }
       .diff-btn[aria-pressed="true"] small { color: var(--ink); }
 
-      /* ---------- Modo sem chute ---------- */
-      .noguess-btn {
+      /* ---------- Modo sem chute / desafio de hoje ---------- */
+      .noguess-btn, .daily-btn {
         width: 100%; margin-top: 6px;
         display: flex; align-items: center; gap: 9px; text-align: left;
         font: inherit; font-weight: 700; font-size: .88rem;
@@ -171,9 +171,9 @@
         border: 2.5px solid;
         border-color: var(--panel-edge-light) var(--panel-edge-darker) var(--panel-edge-darker) var(--panel-edge-light);
       }
-      .noguess-btn svg { width: 20px; height: 20px; flex: none; }
-      .noguess-btn small { display: block; font-weight: 600; font-size: .72rem; color: var(--ink-soft); margin-top: 1px; }
-      .noguess-btn .state {
+      .noguess-btn svg, .daily-btn svg { width: 20px; height: 20px; flex: none; }
+      .noguess-btn small, .daily-btn small { display: block; font-weight: 600; font-size: .72rem; color: var(--ink-soft); margin-top: 1px; }
+      .noguess-btn .state, .daily-btn .state {
         margin-left: auto; flex: none;
         font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
         padding: 3px 9px; color: var(--ink-soft);
@@ -188,6 +188,7 @@
       }
       .noguess-btn[aria-pressed="true"] small { color: var(--ink); }
       .noguess-btn[aria-pressed="true"] .state { background: var(--accent); color: var(--accent-ink); border-color: var(--panel-edge-darker); }
+      .daily-btn.done .state { background: var(--win); color: #fff; border-color: var(--panel-edge-darker); }
 
       .custom {
         display: none; flex-wrap: wrap; gap: 8px; align-items: end;
@@ -198,12 +199,13 @@
       .custom.open { display: flex; }
       .custom label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); display: flex; flex-direction: column; gap: 4px; }
       .custom input {
-        width: 74px; font: inherit; font-weight: 700; padding: 6px 8px; min-height: 38px;
+        width: 74px; font: inherit; font-weight: 700; padding: 6px 8px; min-height: 44px;
         background: #fff; color: #111; border: 2px solid var(--panel-edge-dark);
       }
       @media (prefers-color-scheme: dark) { .custom input { background: #14161a; color: #eef0f2; } }
+      .custom-note { flex-basis: 100%; margin: 0; font-size: .76rem; font-weight: 600; color: var(--ink-soft); line-height: 1.45; }
       .custom .go {
-        font: inherit; font-weight: 700; padding: 8px 16px; min-height: 40px; cursor: pointer;
+        font: inherit; font-weight: 700; padding: 8px 16px; min-height: 44px; cursor: pointer;
         background: var(--accent); color: var(--accent-ink); border: 2px solid var(--panel-edge-darker);
       }
 
@@ -350,15 +352,28 @@
       }
       .stats b { color: var(--ink); }
 
+      .progress {
+        margin-top: 10px; height: 14px;
+        border: 2px solid;
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+        background: var(--cell-open);
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%; width: 0%;
+        background: linear-gradient(180deg, #2f81c4, var(--accent));
+        transition: width .25s ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) { .progress-fill { transition: none; } }
+
       .help {
         width: 100%; max-width: 640px;
-        margin-top: 14px; color: #f2f4f6;
+        margin-top: 14px; color: #16181b;
         font-size: .88rem; line-height: 1.55;
-        text-shadow: 0 1px 3px rgba(0,0,0,.45);
       }
       .help h2 { font-size: .95rem; margin: 0 0 4px; }
       .help p { margin: 0 0 6px; }
-      .help b { color: #fff; }
+      .help b { color: #000; }
       .help .sign { margin-top: 12px; font-size: .8rem; opacity: .85; }
       @media (prefers-color-scheme: dark) { .help { color: #c6ccd3; text-shadow: none; } .help b { color: #fff; } }
 
@@ -387,12 +402,12 @@
 
       <div class="head">
         <div class="led-wrap">
-          <div class="led" id="mineCounter" aria-label="Minas restantes">010</div>
+          <div class="led" id="mineCounter" role="img" aria-label="Minas restantes: 10">010</div>
           <div class="led-label">Minas</div>
         </div>
         <button class="face" id="faceBtn" aria-label="Novo jogo" title="Novo jogo"></button>
         <div class="led-wrap">
-          <div class="led" id="timer" aria-label="Tempo">000</div>
+          <div class="led" id="timer" role="img" aria-label="Tempo: 0 segundos">000</div>
           <div class="led-label">Tempo</div>
         </div>
       </div>
@@ -401,14 +416,15 @@
         <button class="diff-btn" data-diff="facil" aria-pressed="true">Fácil<small>9 × 9 · 10 minas</small></button>
         <button class="diff-btn" data-diff="medio" aria-pressed="false">Médio<small>16 × 16 · 40 minas</small></button>
         <button class="diff-btn" data-diff="dificil" aria-pressed="false">Difícil<small>16 × 30 · 99 minas</small></button>
-        <button class="diff-btn" data-diff="custom" aria-pressed="false">Personalizado<small>você escolhe</small></button>
+        <button class="diff-btn" data-diff="custom" aria-pressed="false" aria-expanded="false" aria-controls="customPanel">Personalizado<small>você escolhe</small></button>
       </div>
 
       <div class="custom" id="customPanel">
-        <label>Linhas <input type="number" id="inRows" aria-label="Linhas" min="8" max="24" value="12" inputmode="numeric" /></label>
-        <label>Colunas <input type="number" id="inCols" aria-label="Colunas" min="8" max="30" value="16" inputmode="numeric" /></label>
-        <label>Minas <input type="number" id="inMines" aria-label="Minas" min="10" max="200" value="32" inputmode="numeric" /></label>
+        <label>Linhas <input type="number" id="inRows" aria-label="Linhas" aria-describedby="customNote" min="8" max="24" value="12" inputmode="numeric" /></label>
+        <label>Colunas <input type="number" id="inCols" aria-label="Colunas" aria-describedby="customNote" min="8" max="30" value="16" inputmode="numeric" /></label>
+        <label>Minas <input type="number" id="inMines" aria-label="Minas" aria-describedby="customNote" min="10" max="200" value="32" inputmode="numeric" /></label>
         <button class="go" id="customGo">Jogar</button>
+        <p class="custom-note" id="customNote">Linhas de 8 a 24, colunas de 8 a 30 e minas de 10 a 200 — e no máximo o tamanho do tabuleiro menos 10, para a primeira casa sempre caber. Valor fora disso é ajustado ao tocar em Jogar, e o aviso embaixo do tabuleiro conta o ajuste.</p>
       </div>
 
       <button class="noguess-btn" id="noGuessBtn" aria-pressed="false">
@@ -417,8 +433,14 @@
         <span class="state" id="noGuessState">Desligado</span>
       </button>
 
-      <div class="records" aria-label="Melhores tempos por dificuldade">
-        <h2>Recordes neste aparelho</h2>
+      <button class="daily-btn" id="dailyBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#d81f26" stroke-width="2.2"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.9" fill="#d81f26"/></svg>
+        <span>Desafio de hoje<small id="dailyLabel">Um desafio novo a cada dia — toque para começar</small></span>
+        <span class="state" id="dailyState">Valendo</span>
+      </button>
+
+      <div class="records" role="group" aria-labelledby="recordsTitle">
+        <h2 id="recordsTitle">Recordes neste aparelho</h2>
         <ul>
           <li data-record="facil">Melhor tempo — Fácil: <b id="rec-facil">—</b></li>
           <li data-record="medio">Melhor tempo — Médio: <b id="rec-medio">—</b></li>
@@ -454,32 +476,36 @@
 
       <p class="status" id="status" role="status" aria-live="polite">Toque numa casa para começar. O primeiro toque nunca tem mina.</p>
 
-      <div class="record-banner" id="recordBanner" role="status" aria-live="polite"></div>
+      <div class="record-banner" id="recordBanner"></div>
 
-      <div class="stats" aria-label="Estatísticas desta sessão">
+      <div class="stats" role="group" aria-label="Estatísticas">
         <span>Partidas: <b id="stGames">0</b></span>
         <span>Vitórias: <b id="stWins">0</b></span>
         <span>Aproveitamento: <b id="stRate">—</b></span>
         <span title="Vitórias e partidas encerradas guardadas neste aparelho, somando todas as dificuldades">Total neste aparelho: <b id="stLifetime">—</b></span>
-        <span title="Vitórias seguidas nesta sessão; zera ao perder">Vitórias seguidas: <b id="stStreak">0</b></span>
+        <span title="Vitórias seguidas atuais; fica guardada neste aparelho e zera ao perder">Vitórias seguidas: <b id="stStreak">0</b></span>
         <span title="Maior sequência de vitórias seguidas já alcançada neste aparelho; perder zera a sequência atual, não este recorde">Melhor sequência: <b id="stBestStreak">0</b></span>
         <span>Melhor tempo: <b id="stBest">—</b></span>
         <span>Progresso: <b id="stProgress">0%</b></span>
         <span title="Desafio: vencer a partida sem usar nenhuma dica">Desafio sem dica: <b id="stNoHint">valendo</b></span>
+      </div>
+
+      <div class="progress" id="progressBar" role="progressbar" aria-label="Progresso da partida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="progress-fill" id="progressFill"></div>
       </div>
     </div>
 
     <div class="help">
       <h2>Como jogar</h2>
       <p><b>Toque / clique</b> numa casa para revelar. O número diz quantas minas existem nas 8 casas ao redor. Casa vazia abre as vizinhas de uma vez.</p>
-      <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto. Repetir na mesma casa troca a bandeira por <b>?</b> (dúvida) e depois limpa a marca, como no clássico.</p>
+      <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto. Repetir na mesma casa troca a bandeira por <b>?</b> (dúvida) e depois limpa a marca, como no clássico. Se as bandeiras passarem do número de minas, o contador fica negativo e o jogo avisa.</p>
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
-      <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você, de preferência perto dos números já abertos — são 3 por partida.</p>
-      <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo.</p>
+      <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — primeiro uma que já dá para deduzir pelos números abertos; se não houver, uma segura perto deles. São 3 por partida.</p>
+      <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão.</p>
       <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
-      <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha), <b>Enter</b> abre a casa e <b>F</b> alterna bandeira, <b>?</b> e nada.</p>
-      <p><b>Preferências:</b> a dificuldade, o tamanho do tabuleiro personalizado e o som ficam guardados neste aparelho — ao voltar, o jogo abre do jeito que você deixou. O total de partidas e vitórias neste aparelho também fica guardado, somando todas as dificuldades, assim como a melhor sequência de vitórias seguidas já alcançada — perder zera a sequência atual, mas não apaga esse recorde. E vencer rende uma chuva de confetes.</p>
+      <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada.</p>
+      <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho); o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; e se o desafio de hoje já foi cumprido. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio? Ao voltar, continua de onde parou, sem contar o tempo fora. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
       <p class="sign">Willian Muller · @WillMuller</p>
     </div>
 
@@ -535,7 +561,7 @@
         var cells = [];       // {mine, open, flag, count}
         var cellEls = [];
         var started = false, over = false, won = false;
-        var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null, startMs = 0;
+        var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null, startMs = 0, lastSaveSec = 0;
         var flagMode = false, soundOn = true;
         var noGuess = false;        // modo sem chute ligado (preferência)
         var boardNoGuess = false;   // o tabuleiro em jogo foi gerado sem chute
@@ -546,6 +572,10 @@
         var BEST_KEY = "campo-minado-melhores-tempos-v1";
         var loadedBest = loadBestTimes();
         var bestCustomCfg = loadedBest.customCfg || "";
+        // Um recorde para cada tamanho personalizado: vencer num 8×8 não
+        // apaga (nem se compara com) o recorde de um 24×30.
+        var customBests = loadedBest.customBests || {};
+        var savedGame = loadedBest.game || null; // partida em andamento guardada
         var prefs = loadedBest.prefs || {};
         // Volta do jeito que a pessoa deixou: dificuldade, tamanho
         // personalizado e som guardados da visita anterior.
@@ -585,23 +615,72 @@
         soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
         var sndWaves0 = soundBtn.querySelector(".snd-waves");
         if (sndWaves0) sndWaves0.style.opacity = soundOn ? "1" : "0.25";
-        var stats = { games: 0, wins: 0, streak: 0, finished: 0, best: loadedBest.best };
+        var stats = { games: 0, wins: 0, streak: loadedBest.streak || 0, finished: 0, best: loadedBest.best };
         var lifetime = loadedBest.lifetime || { finished: 0, wins: 0 };
         // Recorde de vitórias seguidas neste aparelho: sobrevive entre
         // visitas e não zera ao perder (quem zera é a sequência atual).
         var bestStreak = loadedBest.bestStreak || 0;
+        var dailyDoneDate = loadedBest.daily || ""; // dia do último desafio cumprido
         var audioCtx = null;
+
+        /* ---------- desafio de hoje: um novo a cada dia ---------- */
+        var DAILY_CHALLENGES = [
+          { diff: "facil",   maxHints: 0, text: "Vencer no Fácil sem usar nenhuma dica" },
+          { diff: "facil",   maxSecs: 45, text: "Vencer no Fácil em até 45 segundos" },
+          { diff: "medio",   maxHints: 0, text: "Vencer no Médio sem usar nenhuma dica" },
+          { diff: "medio",   noGuess: true, text: "Vencer no Médio no modo sem chute" },
+          { diff: "medio",   maxSecs: 240, text: "Vencer no Médio em até 4 minutos" },
+          { diff: "dificil", maxHints: 1, text: "Vencer no Difícil usando no máximo 1 dica" },
+          { diff: "dificil", noGuess: true, text: "Vencer no Difícil no modo sem chute" },
+          { diff: "facil",   noGuess: true, maxHints: 0, text: "Vencer no Fácil sem chute e sem dica" }
+        ];
+        function todayKey() {
+          var d = new Date();
+          function pad(n) { return (n < 10 ? "0" : "") + n; }
+          return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        }
+        function dailyChallenge() {
+          // O mesmo desafio o dia inteiro, outro amanhã: a data vira
+          // um número e escolhe da lista (sem guardar nada).
+          var key = todayKey(), hash = 0;
+          for (var i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+          return DAILY_CHALLENGES[hash % DAILY_CHALLENGES.length];
+        }
+        function syncDailyBtn() {
+          var btn = document.getElementById("dailyBtn");
+          if (!btn) return;
+          var done = dailyDoneDate === todayKey();
+          document.getElementById("dailyLabel").textContent = dailyChallenge().text +
+            (done ? " — cumprido, amanhã tem outro" : " — toque para começar");
+          document.getElementById("dailyState").textContent = done ? "Cumprido ✓" : "Valendo";
+          btn.classList.toggle("done", done);
+        }
+        // Chamado ao vencer: cumpre o desafio se a partida bate com o de
+        // hoje (vale mesmo sem ter começado pelo botão do desafio).
+        function checkDailyChallenge() {
+          if (dailyDoneDate === todayKey()) return false;
+          var ch = dailyChallenge();
+          if (diffKey !== ch.diff) return false;
+          if (ch.noGuess && !boardNoGuess) return false;
+          if (typeof ch.maxHints === "number" && (3 - hintsLeft) > ch.maxHints) return false;
+          if (typeof ch.maxSecs === "number" && seconds > ch.maxSecs) return false;
+          dailyDoneDate = todayKey();
+          syncDailyBtn();
+          return true;
+        }
 
         /* ---------- recordes salvos no aparelho ---------- */
         function loadBestTimes() {
-          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 }, bestStreak = 0;
+          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 }, bestStreak = 0, customBests = {}, streak = 0, game = null, daily = null;
           try {
             var raw = window.localStorage ? window.localStorage.getItem(BEST_KEY) : null;
             if (raw) {
               var parsed = JSON.parse(raw);
               ["facil", "medio", "dificil", "custom"].forEach(function (k) {
                 var v = parsed ? parsed[k] : null;
-                if (typeof v === "number" && isFinite(v) && v >= 0) best[k] = Math.floor(v);
+                // Recorde de 0s (vitória em menos de 1s) vira 1s: senão
+                // ninguém nunca mais bate o recorde.
+                if (typeof v === "number" && isFinite(v) && v >= 0) best[k] = Math.max(1, Math.floor(v));
               });
               // O recorde personalizado só vale para o tamanho/minas em que
               // foi feito: 8×8 não se compara com 24×30.
@@ -618,9 +697,51 @@
               if (parsed && typeof parsed.bestStreak === "number" && isFinite(parsed.bestStreak) && parsed.bestStreak > 0) {
                 bestStreak = Math.floor(parsed.bestStreak);
               }
+              // Sequência atual: atravessa visitas, só zera ao perder.
+              if (parsed && typeof parsed.streak === "number" && isFinite(parsed.streak) && parsed.streak > 0) {
+                streak = Math.floor(parsed.streak);
+              }
+              // Recordes personalizados por tamanho (chave "linhas×colunas·minas").
+              if (parsed && parsed.customBests && typeof parsed.customBests === "object") {
+                Object.keys(parsed.customBests).forEach(function (k) {
+                  var v = parsed.customBests[k];
+                  if (/^\d+×\d+·\d+$/.test(k) && typeof v === "number" && isFinite(v) && v >= 0) {
+                    customBests[k] = Math.max(1, Math.floor(v));
+                  }
+                });
+              }
+              // Registro antigo tinha um recorde personalizado só: ele vira
+              // o recorde daquele tamanho, sem perder nada.
+              if (typeof best.custom === "number" && customCfg && typeof customBests[customCfg] !== "number") {
+                customBests[customCfg] = best.custom;
+              }
+              // Partida em andamento (validada de verdade na restauração).
+              if (parsed && parsed.game && typeof parsed.game === "object") game = parsed.game;
+              // Dia em que o desafio de hoje foi cumprido ("2026-12-23").
+              if (parsed && typeof parsed.daily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.daily)) daily = parsed.daily;
             }
           } catch (e) { /* armazenamento indisponível: recordes valem só nesta sessão */ }
-          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime, bestStreak: bestStreak };
+          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime, bestStreak: bestStreak, customBests: customBests, streak: streak, game: game, daily: daily };
+        }
+        // Foto da partida em andamento para continuar depois de fechar.
+        // Partida encerrada ou tabuleiro intocado não volta: null apaga.
+        function gameSnapshot() {
+          if (over || !cells.length) return null;
+          var marks = 0;
+          cells.forEach(function (c) { if (c.flag || c.q) marks++; });
+          if (!started && !marks) return null;
+          function bits(key) {
+            return cells.map(function (c) { return c[key] ? "1" : "0"; }).join("");
+          }
+          return {
+            v: 1, diff: diffKey,
+            base: { rows: baseCfg.rows, cols: baseCfg.cols, mines: baseCfg.mines },
+            cfg: { rows: cfg.rows, cols: cfg.cols, mines: cfg.mines },
+            started: started, boardNoGuess: boardNoGuess, flagMode: flagMode,
+            hintsLeft: hintsLeft,
+            seconds: started ? elapsedSeconds() : 0,
+            mines: bits("mine"), open: bits("open"), flag: bits("flag"), q: bits("q")
+          };
         }
         // Recordes e preferências moram juntos no mesmo registro guardado:
         // gravar um nunca apaga o outro.
@@ -634,6 +755,11 @@
             if (bestCustomCfg) data.customCfg = bestCustomCfg;
             if (lifetime.finished > 0) data.lifetime = { finished: lifetime.finished, wins: lifetime.wins };
             if (bestStreak > 0) data.bestStreak = bestStreak;
+            if (stats.streak > 0) data.streak = stats.streak;
+            if (Object.keys(customBests).length) data.customBests = customBests;
+            if (dailyDoneDate) data.daily = dailyDoneDate;
+            var snap = gameSnapshot();
+            if (snap) data.game = snap;
             data.prefs = {
               diff: diffKey,
               rows: PRESETS.custom.rows, cols: PRESETS.custom.cols, mines: PRESETS.custom.mines,
@@ -645,18 +771,27 @@
         function saveBestTimes() { saveStored(); }
         function savePrefs() { saveStored(); }
         function customSig(c) { return c.rows + "×" + c.cols + "·" + c.mines; }
+        function sigLabel(sig) { return sig.replace("·", ", ") + " minas"; }
         function updateRecords() {
           ["facil", "medio", "dificil", "custom"].forEach(function (k) {
+            // No personalizado, o recorde mostrado é o do tamanho
+            // configurado no painel — cada tamanho tem o seu.
+            var sig = k === "custom" ? customSig(PRESETS.custom) : "";
+            var val = k === "custom" ? customBests[sig] : stats.best[k];
             var el = document.getElementById("rec-" + k);
             if (el) {
-              el.textContent = (typeof stats.best[k] === "number")
-                ? stats.best[k] + "s" + (k === "custom" && bestCustomCfg ? " (" + bestCustomCfg + ")" : "")
+              el.textContent = (typeof val === "number")
+                ? val + "s" + (k === "custom" ? " (" + sigLabel(sig) + ")" : "")
                 : "—";
             }
             var li = document.querySelector('[data-record="' + k + '"]');
             if (li) {
               li.classList.toggle("is-current", k === diffKey);
-              if (k === "custom" && bestCustomCfg) li.title = "Recorde no tabuleiro personalizado " + bestCustomCfg.replace("·", ", ") + " minas";
+              if (k === "custom") {
+                li.title = (typeof val === "number")
+                  ? "Recorde no tabuleiro personalizado " + sigLabel(sig) + "; outros tamanhos guardam recorde próprio"
+                  : "Sem recorde ainda no tamanho " + sigLabel(sig) + "; cada tamanho personalizado guarda o seu";
+              }
             }
           });
         }
@@ -769,7 +904,17 @@
             ? "Continue usando os números para deduzir onde estão as minas."
             : "Toque numa casa para começar. O primeiro toque nunca tem mina.");
         }
-        function updateCounter() { mineCounterEl.textContent = fmt3(cfg.mines - flagsUsed); }
+        function updateCounter() {
+          var left = cfg.mines - flagsUsed;
+          mineCounterEl.textContent = fmt3(left);
+          mineCounterEl.setAttribute("aria-label", left < 0
+            ? "Minas restantes: " + left + " (bandeiras a mais que as minas)"
+            : "Minas restantes: " + left);
+        }
+        function setTimerDisplay() {
+          timerEl.textContent = fmt3(seconds);
+          timerEl.setAttribute("aria-label", "Tempo: " + seconds + (seconds === 1 ? " segundo" : " segundos"));
+        }
         function updateStats() {
           document.getElementById("stGames").textContent = stats.games;
           document.getElementById("stWins").textContent = stats.wins;
@@ -789,8 +934,7 @@
                 " (" + Math.round((lifetime.wins / lifetime.finished) * 100) + "%)"
               : "—";
           }
-          var b = stats.best[diffKey];
-          if (diffKey === "custom" && bestCustomCfg !== customSig(baseCfg)) b = undefined;
+          var b = diffKey === "custom" ? customBests[customSig(baseCfg)] : stats.best[diffKey];
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
           var noHintEl = document.getElementById("stNoHint");
           if (noHintEl) {
@@ -812,7 +956,13 @@
           startMs = Date.now() - seconds * 1000;
           timerId = setInterval(function () {
             seconds = elapsedSeconds();
-            timerEl.textContent = fmt3(seconds);
+            setTimerDisplay();
+            // Guarda o andamento de tempos em tempos: fechar a página sem
+            // jogar nada por um tempo não perde o tempo já corrido.
+            if (started && !over && seconds - lastSaveSec >= 5) {
+              lastSaveSec = seconds;
+              saveStored();
+            }
           }, 250);
         }
         function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
@@ -835,22 +985,19 @@
           hintBtn.setAttribute("aria-label", hintsLeft > 0 ? "Pedir dica (" + hintsLeft + " restantes)" : "Dicas esgotadas nesta partida");
         }
 
-        function newGame() {
-          // Tabuleiro largo numa tela estreita vira de lado ao começar a
-          // partida: o Difícil (16 × 30) vira 30 × 16 no celular em pé e
-          // cabe sem rolar de lado (numa tela bem estreita rola só um
-          // pouquinho, bem menos que no formato largo). Girar o aparelho
-          // no meio da partida não reconstrói o tabuleiro (perderia o
-          // jogo): a nova orientação vale na próxima partida.
-          cfg = baseCfg;
-          var availW = (window.innerWidth || 640) - 58;
-          if (cfg.cols > cfg.rows && availW < cfg.cols * 18) {
-            cfg = { rows: cfg.cols, cols: cfg.rows, mines: cfg.mines, label: cfg.label };
-          }
-          // Numa tela larga, a janela acompanha o tabuleiro: o Difícil
-          // ganha casas grandes em vez de ficar apertado em 640px.
-          document.querySelector(".window").style.maxWidth =
-            cfg.cols >= 24 ? "980px" : cfg.cols >= 17 ? "760px" : "640px";
+        function syncDiffButtons() {
+          // O botão aceso é sempre a dificuldade do tabuleiro em jogo:
+          // abrir o painel Personalizado não troca a partida até o Jogar.
+          document.querySelectorAll(".diff-btn").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-diff") === diffKey ? "true" : "false");
+            if (b.getAttribute("data-diff") === "custom") {
+              var panel = document.getElementById("customPanel");
+              b.setAttribute("aria-expanded", panel && panel.classList.contains("open") ? "true" : "false");
+            }
+          });
+        }
+
+        function resetTransient() {
           stopTimer();
           genToken++; generating = false; boardNoGuess = false;
           hideRecordBanner();
@@ -859,15 +1006,26 @@
           hintBtn.disabled = false;
           hintsLeft = 3;
           updateHintLabel();
-          seconds = 0; startMs = 0; timerEl.textContent = "000";
+          seconds = 0; startMs = 0; lastSaveSec = 0; setTimerDisplay();
           started = false; over = false; won = false;
           flagsUsed = 0; openCount = 0;
           cells = []; cellEls = [];
           var total = cfg.rows * cfg.cols;
           for (var i = 0; i < total; i++) cells.push({ mine: false, open: false, flag: false, q: false, count: 0 });
+        }
+
+        function buildCells() {
+          // Numa tela larga, a janela acompanha o tabuleiro: o Difícil
+          // ganha casas grandes em vez de ficar apertado em 640px.
+          document.querySelector(".window").style.maxWidth =
+            cfg.cols >= 24 ? "980px" : cfg.cols >= 17 ? "760px" : "640px";
+          boardEl.setAttribute("aria-label",
+            "Tabuleiro de Campo Minado, " + cfg.rows + " linhas por " + cfg.cols + " colunas, " + cfg.mines +
+            " minas. Setas andam pelas casas, Enter abre, F coloca bandeira.");
           boardEl.innerHTML = "";
           fitCells();
           focusIdx = 0;
+          var total = cfg.rows * cfg.cols;
           for (var j = 0; j < total; j++) {
             (function (j) {
               var b = document.createElement("button");
@@ -882,13 +1040,25 @@
               cellEls.push(b);
             })(j);
           }
+        }
+
+        function newGame() {
+          // Tabuleiro largo numa tela estreita vira de lado ao começar a
+          // partida: o Difícil (16 × 30) vira 30 × 16 no celular em pé e
+          // cabe sem rolar de lado (numa tela bem estreita rola só um
+          // pouquinho, bem menos que no formato largo). Girar o aparelho
+          // no meio da partida não reconstrói o tabuleiro (perderia o
+          // jogo): a nova orientação vale na próxima partida.
+          cfg = baseCfg;
+          var availW = (window.innerWidth || 640) - 58;
+          if (cfg.cols > cfg.rows && availW < cfg.cols * 18) {
+            cfg = { rows: cfg.cols, cols: cfg.rows, mines: cfg.mines, label: cfg.label };
+          }
+          resetTransient();
+          buildCells();
           renderAll();
           updateCounter();
-          // O botão aceso é sempre a dificuldade do tabuleiro em jogo:
-          // abrir o painel Personalizado não troca a partida até o Jogar.
-          document.querySelectorAll(".diff-btn").forEach(function (b) {
-            b.setAttribute("aria-pressed", b.getAttribute("data-diff") === diffKey ? "true" : "false");
-          });
+          syncDiffButtons();
           setFace("smile");
           // O modo bandeira continua ligado entre partidas: avisa no status
           // para o primeiro toque não virar bandeira de surpresa.
@@ -898,6 +1068,104 @@
               ? "Modo sem chute ligado: toque numa casa e o tabuleiro nasce solucionável só por lógica."
               : "Toque numa casa para começar. O primeiro toque nunca tem mina.");
           updateStats();
+          // Partida nova substitui o andamento guardado da anterior.
+          saveStored();
+        }
+
+        /* ---------- restaurar a partida em andamento ---------- */
+        function restoreSavedGame(g) {
+          // Valida tudo antes de tocar no estado: registro velho ou
+          // estragado só faz o jogo começar do zero, nunca quebra a tela.
+          if (!g || g.v !== 1 || !PRESETS[g.diff] || !g.base || !g.cfg) return false;
+          function dim(o) {
+            if (!o) return null;
+            var r = Math.floor(o.rows), c = Math.floor(o.cols), m = Math.floor(o.mines);
+            if (!isFinite(r) || !isFinite(c) || !isFinite(m)) return null;
+            return { rows: r, cols: c, mines: m };
+          }
+          var base = dim(g.base), cur = dim(g.cfg);
+          if (!base || !cur) return false;
+          if (g.diff === "custom") {
+            if (base.rows < 8 || base.rows > 24 || base.cols < 8 || base.cols > 30) return false;
+            if (base.mines < 10 || base.mines > Math.min(200, base.rows * base.cols - 10)) return false;
+          } else {
+            var preset = PRESETS[g.diff];
+            if (base.rows !== preset.rows || base.cols !== preset.cols || base.mines !== preset.mines) return false;
+          }
+          var sameWay = cur.rows === base.rows && cur.cols === base.cols;
+          var turned = cur.rows === base.cols && cur.cols === base.rows;
+          if ((!sameWay && !turned) || cur.mines !== base.mines) return false;
+          var total = cur.rows * cur.cols;
+          var fields = ["mines", "open", "flag", "q"];
+          for (var f = 0; f < fields.length; f++) {
+            var v = g[fields[f]];
+            if (typeof v !== "string" || v.length !== total || /[^01]/.test(v)) return false;
+          }
+          var mineCount = 0, openN = 0, flagN = 0, i;
+          for (i = 0; i < total; i++) {
+            var isMine = g.mines[i] === "1", isOpen = g.open[i] === "1";
+            var isFlag = g.flag[i] === "1", isQ = g.q[i] === "1";
+            if (isMine) mineCount++;
+            if (isOpen) openN++;
+            if (isFlag) flagN++;
+            if (isOpen && (isMine || isFlag || isQ)) return false; // mina aberta = partida encerrada
+            if (isFlag && isQ) return false;
+          }
+          var wasStarted = g.started === true;
+          if (wasStarted && mineCount !== cur.mines) return false;
+          if (!wasStarted && (mineCount !== 0 || openN !== 0)) return false;
+          if (openN >= total - cur.mines) return false; // já tinha vencido
+          var hints = Math.floor(g.hintsLeft);
+          if (!isFinite(hints) || hints < 0 || hints > 3) hints = 3;
+          var secs = Math.floor(g.seconds);
+          if (!isFinite(secs) || secs < 0) secs = 0;
+          secs = Math.min(999, secs);
+
+          diffKey = g.diff;
+          baseCfg = { rows: base.rows, cols: base.cols, mines: base.mines, label: PRESETS[g.diff].label };
+          if (diffKey === "custom") {
+            PRESETS.custom = baseCfg;
+            document.getElementById("inRows").value = base.rows;
+            document.getElementById("inCols").value = base.cols;
+            document.getElementById("inMines").value = base.mines;
+          }
+          cfg = { rows: cur.rows, cols: cur.cols, mines: cur.mines, label: baseCfg.label };
+          flagMode = g.flagMode === true;
+          flagModeBtn.setAttribute("aria-pressed", flagMode ? "true" : "false");
+          document.getElementById("customPanel").classList.toggle("open", diffKey === "custom");
+
+          resetTransient();
+          boardNoGuess = g.boardNoGuess === true;
+          started = wasStarted;
+          if (started) stats.games++; // a partida restaurada conta nesta sessão
+          hintsLeft = hints;
+          updateHintLabel();
+          seconds = secs; lastSaveSec = secs; setTimerDisplay();
+          var mineList = [];
+          for (i = 0; i < total; i++) {
+            if (g.mines[i] === "1") mineList.push(i);
+            cells[i].open = g.open[i] === "1";
+            cells[i].flag = g.flag[i] === "1";
+            cells[i].q = g.q[i] === "1";
+          }
+          if (mineList.length) applyMines(mineList);
+          openCount = openN;
+          flagsUsed = flagN;
+          buildCells();
+          renderAll();
+          updateCounter();
+          syncDiffButtons();
+          setFace("smile");
+          if (started) startTimer();
+          var totalSafe = total - cur.mines;
+          var pct = totalSafe > 0 ? Math.floor((openCount / totalSafe) * 100) : 0;
+          setStatus(started
+            ? "Partida restaurada de onde você parou: " + pct + "% do campo aberto, tempo em " + seconds + "s" +
+              (flagMode ? ", modo bandeira ligado" : "") + ". Continue deduzindo pelos números."
+            : "Partida restaurada com suas marcas no tabuleiro. Toque numa casa para começar — o primeiro toque nunca tem mina.");
+          updateStats();
+          saveStored();
+          return true;
         }
 
         function randomMineList(safeIdx) {
@@ -1075,6 +1343,7 @@
           } else {
             label += ": fechada";
           }
+          if (i === hintIdx && !over && !cell.open && !cell.flag) label += ": casa segura indicada pela dica";
           if (over && cell.open && cell.mine && cell.exploded) el.classList.add("exploded");
           if (i === hintIdx && !over && !cell.open && !cell.flag) el.classList.add("hint");
           el.setAttribute("aria-label", label);
@@ -1083,8 +1352,15 @@
           var el = document.getElementById("stProgress");
           if (!el) return;
           var totalSafe = cfg.rows * cfg.cols - cfg.mines;
-          var pct = totalSafe > 0 ? Math.floor((openCount / totalSafe) * 100) : 100;
-          el.textContent = Math.min(100, pct) + "% (" + openCount + "/" + totalSafe + ")";
+          var pct = totalSafe > 0 ? Math.min(100, Math.floor((openCount / totalSafe) * 100)) : 100;
+          el.textContent = pct + "% (" + openCount + "/" + totalSafe + ")";
+          var bar = document.getElementById("progressBar");
+          var fill = document.getElementById("progressFill");
+          if (bar && fill) {
+            fill.style.width = pct + "%";
+            bar.setAttribute("aria-valuenow", pct);
+            bar.setAttribute("aria-valuetext", pct + "% — " + openCount + " de " + totalSafe + " casas seguras abertas");
+          }
         }
         function renderAll() {
           for (var i = 0; i < cells.length; i++) renderCell(i);
@@ -1130,6 +1406,7 @@
           clearWarn();
           checkWin();
           renderAll();
+          saveStored(); // andamento guardado a cada jogada
         }
 
         function toggleFlag(i) {
@@ -1143,9 +1420,15 @@
           else if (cell.q) { cell.q = false; }
           else { cell.flag = true; flagsUsed++; }
           sndFlag();
-          clearWarn();
           updateCounter();
           renderCell(i);
+          if (flagsUsed > cfg.mines) {
+            setStatus("Bandeiras a mais: " + flagsUsed + " bandeiras para " + cfg.mines +
+              " minas. Alguma bandeira está numa casa segura — reveja antes de abrir outra casa.", null, true);
+          } else {
+            clearWarn();
+          }
+          saveStored();
         }
 
         function chord(i) {
@@ -1170,6 +1453,7 @@
           clearWarn();
           checkWin();
           renderAll();
+          saveStored();
         }
 
         function revealSilent(i) {
@@ -1196,8 +1480,9 @@
           if (didWin) lifetime.wins++;
           saveStored();
           hintBtn.disabled = true;
-          seconds = elapsedSeconds();
-          timerEl.textContent = fmt3(seconds);
+          // Vitória em menos de 1s conta 1s: recorde de 0s nunca seria batido.
+          seconds = Math.max(1, elapsedSeconds());
+          setTimerDisplay();
           stopTimer();
           if (didWin) {
             stats.wins++;
@@ -1207,11 +1492,11 @@
             if (stats.streak > bestStreak) bestStreak = stats.streak;
             saveStored();
             var sig = diffKey === "custom" ? customSig(baseCfg) : "";
-            var prev = (diffKey === "custom" && bestCustomCfg !== sig) ? undefined : stats.best[diffKey];
+            var prev = diffKey === "custom" ? customBests[sig] : stats.best[diffKey];
             var isRecord = (typeof prev !== "number") || seconds < prev;
             if (isRecord) {
               stats.best[diffKey] = seconds;
-              if (sig) bestCustomCfg = sig;
+              if (sig) { bestCustomCfg = sig; customBests[sig] = seconds; }
               saveBestTimes();
             }
             // marca as minas restantes com bandeira
@@ -1220,9 +1505,10 @@
             setFace("cool");
             var perfect = hintsLeft === 3;
             var extras = (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : "") +
-              (boardNoGuess ? " E foi sem chute: só lógica, do começo ao fim. ✓" : "");
+              (boardNoGuess ? " E foi sem chute: só lógica, do começo ao fim. ✓" : "") +
+              (checkDailyChallenge() ? " Desafio de hoje cumprido! 🎯" : "");
             if (isRecord) {
-              showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sig : ""), seconds, prev);
+              showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sigLabel(sig) : ""), seconds, prev);
               setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + extras, "win");
             } else {
               setStatus("Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + extras, "win");
@@ -1236,13 +1522,17 @@
             setFace("dead");
             setStatus("BOOM! Você pisou numa mina. Toque no rostinho para tentar de novo.", "lose");
             sndBoom();
+            if (navigator.vibrate) navigator.vibrate([90, 50, 140]);
           }
+          // Grava o fim: sequência zerada/atualizada, recordes e total —
+          // e o andamento some, para partida encerrada não voltar.
+          saveStored();
           updateStats();
         }
 
         /* ---------- cell input: click, right-click, long-press, chord ---------- */
         function attachCell(el, i) {
-          var pressTimer = null, longPressed = false, pressStart = 0, handledAt = 0, longPressAt = 0;
+          var pressTimer = null, longPressed = false, pressStart = 0, handledAt = 0, longPressAt = 0, activePointer = null;
 
           function tapAction() {
             if (over) return;
@@ -1272,7 +1562,11 @@
 
           el.addEventListener("pointerdown", function (e) {
             if (over || generating) return;
-            if (e.button === 2) return;
+            // Só o botão principal/toque principal comanda: botão do meio
+            // ou um segundo dedo na mesma casa não abre nem põe bandeira
+            // (dois toques longos seguidos se anulavam).
+            if (e.button !== 0 || e.isPrimary === false || pressStart !== 0) return;
+            activePointer = e.pointerId;
             longPressed = false; pressStart = Date.now();
             if (!cells[i].open) setFace("ooh");
             pressTimer = setTimeout(function () {
@@ -1297,9 +1591,15 @@
             if (commit && wasPressing && !wasLong && !over) {
               handledAt = Date.now();
               tapAction();
+            } else if (wasPressing) {
+              // Gesto cancelado (arrastou para fora, toque longo): o click
+              // que vier em seguida é deste gesto e não pode abrir a casa.
+              handledAt = Date.now();
             }
           }
           el.addEventListener("pointerup", function (e) {
+            if (activePointer !== null && e.pointerId !== activePointer) return;
+            activePointer = null;
             // No toque, o navegador entrega o pointerup à casa onde o dedo
             // encostou mesmo se ele deslizou para fora: soltar fora cancela,
             // para não abrir uma casa que a pessoa já tinha abandonado.
@@ -1312,10 +1612,21 @@
             if (!inside) handledAt = Date.now();
             endPress(inside);
           });
-          el.addEventListener("pointerleave", function () { endPress(false); });
-          el.addEventListener("pointercancel", function () { endPress(false); });
+          el.addEventListener("pointerleave", function (e) {
+            if (activePointer !== null && e.pointerId !== activePointer) return;
+            activePointer = null;
+            endPress(false);
+          });
+          el.addEventListener("pointercancel", function (e) {
+            if (activePointer !== null && e.pointerId !== activePointer) return;
+            activePointer = null;
+            endPress(false);
+          });
 
-          el.addEventListener("click", function () {
+          el.addEventListener("click", function (e) {
+            // Click sem ponteiro (Enter/Espaço, leitor de tela) sempre vale,
+            // mesmo logo depois de um gesto cancelado com o mouse.
+            if (e.detail === 0) { tapAction(); return; }
             if (longPressed) { longPressed = false; return; }
             // click logo depois do pointerup é o mesmo toque: ignora.
             // Sem pointer antes (teclado: Enter/Espaço), o click comanda.
@@ -1331,19 +1642,63 @@
           });
 
           el.addEventListener("keydown", function (e) {
-            if ((e.key === "f" || e.key === "F") && !e.repeat) { e.preventDefault(); toggleFlag(i); return; }
+            // F, B (bandeira) ou ? alternam bandeira/dúvida/nada — mas com
+            // Ctrl/Cmd/Alt a tecla é do navegador (Ctrl+F é buscar, e antes
+            // ele punha bandeira na casa focada).
+            if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat &&
+                (e.key === "f" || e.key === "F" || e.key === "b" || e.key === "B" || e.key === "?")) {
+              e.preventDefault(); toggleFlag(i); return;
+            }
             // Setas andam pelo tabuleiro sem precisar passar por todas as
-            // casas com Tab; Enter/Espaço abrem, F põe a bandeira.
-            var row = Math.floor(i / cfg.cols), col = i % cfg.cols, target = -1;
-            if (e.key === "ArrowRight" && col < cfg.cols - 1) target = i + 1;
-            else if (e.key === "ArrowLeft" && col > 0) target = i - 1;
-            else if (e.key === "ArrowDown" && row < cfg.rows - 1) target = i + cfg.cols;
-            else if (e.key === "ArrowUp" && row > 0) target = i - cfg.cols;
-            else if (e.key === "Home") target = row * cfg.cols;
-            else if (e.key === "End") target = row * cfg.cols + cfg.cols - 1;
-            if (target >= 0 && target !== i && cellEls[target]) { e.preventDefault(); cellEls[target].focus(); }
-            else if (target === i) e.preventDefault();
+            // casas com Tab; Enter/Espaço abrem. Na borda, a seta não rola
+            // a página: o foco fica onde está.
+            var nav = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"];
+            if (nav.indexOf(e.key) === -1) return;
+            e.preventDefault();
+            var row = Math.floor(i / cfg.cols), col = i % cfg.cols, target = i;
+            if (e.key === "ArrowRight") target = row * cfg.cols + Math.min(cfg.cols - 1, col + 1);
+            else if (e.key === "ArrowLeft") target = row * cfg.cols + Math.max(0, col - 1);
+            else if (e.key === "ArrowDown") target = Math.min(cfg.rows - 1, row + 1) * cfg.cols + col;
+            else if (e.key === "ArrowUp") target = Math.max(0, row - 1) * cfg.cols + col;
+            else if (e.key === "PageDown") target = Math.min(cfg.rows - 1, row + 10) * cfg.cols + col;
+            else if (e.key === "PageUp") target = Math.max(0, row - 10) * cfg.cols + col;
+            else if (e.key === "Home") target = e.ctrlKey || e.metaKey ? 0 : row * cfg.cols;
+            else if (e.key === "End") target = e.ctrlKey || e.metaKey ? cfg.rows * cfg.cols - 1 : row * cfg.cols + cfg.cols - 1;
+            if (target !== i && cellEls[target]) cellEls[target].focus();
           });
+        }
+
+        // Casas que já dá para deduzir como seguras só pelos números
+        // abertos: número com bandeiras suficientes libera o resto, e a
+        // regra do subconjunto (casas de um número dentro das de outro,
+        // sem mina a mais na diferença) libera a diferença.
+        function deducedSafeCells() {
+          var safe = {}, constraints = [];
+          for (var i = 0; i < cells.length; i++) {
+            var cell = cells[i];
+            if (!cell.open || cell.mine || cell.count === 0) continue;
+            var closed = [], flags = 0;
+            neighbors(i).forEach(function (nb) {
+              if (cells[nb].flag) flags++;
+              else if (!cells[nb].open) closed.push(nb);
+            });
+            if (!closed.length) continue;
+            var rem = cell.count - flags;
+            constraints.push({ closed: closed, rem: rem });
+            if (rem === 0) closed.forEach(function (n) { safe[n] = true; });
+          }
+          for (var a = 0; a < constraints.length; a++) {
+            for (var b = 0; b < constraints.length; b++) {
+              var A = constraints[a], B = constraints[b];
+              if (A.closed.length >= B.closed.length || B.rem !== A.rem) continue;
+              var inB = {}, inA = {};
+              B.closed.forEach(function (n) { inB[n] = true; });
+              A.closed.forEach(function (n) { inA[n] = true; });
+              if (!A.closed.every(function (n) { return inB[n]; })) continue;
+              B.closed.forEach(function (n) { if (!inA[n]) safe[n] = true; });
+            }
+          }
+          return safe;
         }
 
         /* ---------- controls ---------- */
@@ -1356,6 +1711,7 @@
           // Depois do fim da partida, não apaga a mensagem de vitória/derrota;
           // durante a geração sem chute, o aviso de geração fica na tela.
           if (!over && !generating) setStatus(flagMode ? "Modo bandeira ligado: tocar numa casa coloca ou tira a bandeira." : "Modo bandeira desligado: tocar revela a casa. Segure para pôr bandeira.");
+          saveStored();
         });
 
         hintBtn.addEventListener("click", function () {
@@ -1376,12 +1732,16 @@
               : "Não sobrou casa segura para indicar — você está no fim!");
             return;
           }
-          // Prefere uma casa segura encostada num número já aberto, onde a
-          // dica destrava a dedução, em vez de uma casa qualquer do campo.
+          // Prefere uma casa que já dá para deduzir pelos números; sem
+          // nenhuma, uma segura encostada num número aberto, onde a dica
+          // destrava a dedução, em vez de uma casa qualquer do campo.
+          var deducedSet = deducedSafeCells();
+          var deduced = safe.filter(function (k) { return deducedSet[k]; });
           var near = safe.filter(function (k) {
             return neighbors(k).some(function (nb) { return cells[nb].open && cells[nb].count > 0; });
           });
-          var pool = near.length ? near : safe;
+          var pool = deduced.length ? deduced : near.length ? near : safe;
+          var wasDeduced = deduced.length > 0;
           var pick = pool[Math.floor(Math.random() * pool.length)];
           hintsLeft--;
           updateHintLabel();
@@ -1407,9 +1767,15 @@
             el.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
           }
           if (hintTimer) clearTimeout(hintTimer);
-          hintTimer = setTimeout(function () { hintIdx = -1; el.classList.remove("hint"); hintTimer = null; }, 1700);
+          hintTimer = setTimeout(function () {
+            hintIdx = -1; hintTimer = null;
+            if (cellEls[pick]) renderCell(pick); // tira o brilho e o aviso do rótulo
+          }, 1700);
           sndHint();
-          setStatus("Dica: a casa da linha " + (Math.floor(pick / cfg.cols) + 1) + ", coluna " + (pick % cfg.cols + 1) + " é segura — ela está piscando em amarelo. Restam " + hintsLeft + (hintsLeft === 1 ? " dica." : " dicas."));
+          saveStored(); // dicas restantes fazem parte do andamento guardado
+          setStatus("Dica: a casa da linha " + (Math.floor(pick / cfg.cols) + 1) + ", coluna " + (pick % cfg.cols + 1) +
+            (wasDeduced ? " é segura — dá para deduzir pelos números ao redor dela" : " é segura") +
+            " e está piscando em amarelo. Restam " + hintsLeft + (hintsLeft === 1 ? " dica." : " dicas."));
         });
 
         noGuessBtn.addEventListener("click", function () {
@@ -1429,6 +1795,25 @@
           }
         });
 
+        document.getElementById("dailyBtn").addEventListener("click", function () {
+          if (generating) return;
+          var ch = dailyChallenge();
+          if (dailyDoneDate === todayKey()) {
+            if (!over) setStatus("Desafio de hoje já cumprido: " + ch.text.toLowerCase() + ". Amanhã tem um novo!");
+            return;
+          }
+          // Monta a partida do desafio: dificuldade certa e, se ele pede,
+          // o sem chute ligado. O resto continua como a pessoa deixou.
+          if (ch.noGuess && !noGuess) { noGuess = true; syncNoGuessBtn(); }
+          diffKey = ch.diff;
+          baseCfg = PRESETS[ch.diff];
+          document.getElementById("customPanel").classList.remove("open");
+          savePrefs();
+          newGame();
+          setStatus("Desafio de hoje: " + ch.text.toLowerCase() + ". Toque numa casa para começar!");
+        });
+        syncDailyBtn();
+
         soundBtn.addEventListener("click", function () {
           soundOn = !soundOn;
           soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
@@ -1444,11 +1829,13 @@
           btn.addEventListener("click", function () {
             var key = btn.getAttribute("data-diff");
             if (key === "custom") {
-              customPanel.classList.add("open");
-              // NÃO troca cfg/diffKey nem acende o botão aqui: o tabuleiro em
-              // jogo continua o da dificuldade anterior até o botão Jogar
-              // aplicar os novos valores (newGame acende o botão certo).
-              // Trocar cfg sem reconstruir o tabuleiro quebra placeMines/render.
+              // Abre/fecha o painel de tamanhos. NÃO troca cfg/diffKey nem
+              // acende o botão aqui: o tabuleiro em jogo continua o da
+              // dificuldade anterior até o botão Jogar aplicar os novos
+              // valores (newGame acende o botão certo). Trocar cfg sem
+              // reconstruir o tabuleiro quebra placeMines/render.
+              customPanel.classList.toggle("open");
+              syncDiffButtons();
               return; // espera o botão Jogar
             }
             diffBtns.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
@@ -1467,26 +1854,44 @@
             var v = parseInt(document.getElementById(id).value, 10);
             return isNaN(v) ? fallback : v;
           }
-          var rows = field("inRows", 12);
-          var cols = field("inCols", 16);
-          var mines = field("inMines", 32);
-          rows = Math.max(8, Math.min(24, rows));
-          cols = Math.max(8, Math.min(30, cols));
-          mines = Math.max(10, Math.min(200, rows * cols - 10, mines));
+          var rawRows = field("inRows", 12);
+          var rawCols = field("inCols", 16);
+          var rawMines = field("inMines", 32);
+          var rows = Math.max(8, Math.min(24, rawRows));
+          var cols = Math.max(8, Math.min(30, rawCols));
+          var mines = Math.max(10, Math.min(200, rows * cols - 10, rawMines));
+          // Ajuste silencioso confunde: o aviso depois do Jogar conta o
+          // que mudou e por quê.
+          var adjustments = [];
+          if (rows !== rawRows) adjustments.push("linhas de " + rawRows + " para " + rows + " (vale de 8 a 24)");
+          if (cols !== rawCols) adjustments.push("colunas de " + rawCols + " para " + cols + " (vale de 8 a 30)");
+          if (mines !== rawMines) adjustments.push("minas de " + rawMines + " para " + mines +
+            (rawMines < 10 ? " (mínimo de 10)" : " (máximo neste tamanho de tabuleiro)"));
           document.getElementById("inRows").value = rows;
           document.getElementById("inCols").value = cols;
           document.getElementById("inMines").value = mines;
           PRESETS.custom = { rows: rows, cols: cols, mines: mines, label: "Personalizado" };
           diffKey = "custom";
           baseCfg = PRESETS.custom;
+          customPanel.classList.add("open");
           savePrefs();
           newGame();
+          if (adjustments.length) {
+            setStatus("Tamanho ajustado: " + adjustments.join("; ") + ". " + statusEl.textContent, null, true);
+          }
         }
         document.getElementById("customGo").addEventListener("click", startCustom);
         customPanel.querySelectorAll("input").forEach(function (input) {
           input.addEventListener("keydown", function (e) {
             if (e.key === "Enter") { e.preventDefault(); startCustom(); }
           });
+        });
+
+        // Fechar/trocar de aba no meio da partida guarda o andamento com o
+        // tempo certo, mesmo sem nenhuma jogada recente.
+        window.addEventListener("pagehide", function () { if (!over) saveStored(); });
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "hidden" && !over) saveStored();
         });
 
         var resizeT = null;
@@ -1498,6 +1903,9 @@
         boardEl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
         newGame();
+        // Se havia partida em andamento guardada, ela volta por cima do
+        // tabuleiro novo (o registro em memória, lido na abertura).
+        if (savedGame) restoreSavedGame(savedGame);
       })();
     </script>
   </body>
