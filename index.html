@@ -501,11 +501,11 @@
       <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto. Repetir na mesma casa troca a bandeira por <b>?</b> (dúvida) e depois limpa a marca, como no clássico. Se as bandeiras passarem do número de minas, o contador fica negativo e o jogo avisa.</p>
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — primeiro uma que já dá para deduzir pelos números abertos; se não houver, uma segura perto deles. São 3 por partida.</p>
-      <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão.</p>
+      <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão. Cumprir vários dias seguidos monta uma <b>sequência de dias</b>, mostrada no próprio botão; pular um dia recomeça a contagem.</p>
       <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada.</p>
-      <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho); o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; e se o desafio de hoje já foi cumprido. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio? Ao voltar, continua de onde parou, sem contar o tempo fora. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
+      <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho); o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; se o desafio de hoje já foi cumprido e a sequência de dias dele. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio — ou só trocou de app e voltou? Continua de onde parou, sem contar o tempo fora: o relógio pausa enquanto você está fora do jogo. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
       <p class="sign">Willian Muller · @WillMuller</p>
     </div>
 
@@ -561,7 +561,7 @@
         var cells = [];       // {mine, open, flag, count}
         var cellEls = [];
         var started = false, over = false, won = false;
-        var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null, startMs = 0, lastSaveSec = 0;
+        var flagsUsed = 0, openCount = 0, seconds = 0, timerId = null, startMs = 0, lastSaveSec = 0, timerPaused = false;
         var flagMode = false, soundOn = true;
         var noGuess = false;        // modo sem chute ligado (preferência)
         var boardNoGuess = false;   // o tabuleiro em jogo foi gerado sem chute
@@ -621,6 +621,7 @@
         // visitas e não zera ao perder (quem zera é a sequência atual).
         var bestStreak = loadedBest.bestStreak || 0;
         var dailyDoneDate = loadedBest.daily || ""; // dia do último desafio cumprido
+        var dailyStreak = loadedBest.dailyStreak || 0; // dias seguidos cumprindo o desafio
         var audioCtx = null;
 
         /* ---------- desafio de hoje: um novo a cada dia ---------- */
@@ -634,10 +635,15 @@
           { diff: "dificil", noGuess: true, text: "Vencer no Difícil no modo sem chute" },
           { diff: "facil",   noGuess: true, maxHints: 0, text: "Vencer no Fácil sem chute e sem dica" }
         ];
-        function todayKey() {
-          var d = new Date();
+        function dateKey(d) {
           function pad(n) { return (n < 10 ? "0" : "") + n; }
           return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        }
+        function todayKey() { return dateKey(new Date()); }
+        function yesterdayKey() {
+          var d = new Date();
+          d.setDate(d.getDate() - 1);
+          return dateKey(d);
         }
         function dailyChallenge() {
           // O mesmo desafio o dia inteiro, outro amanhã: a data vira
@@ -650,8 +656,16 @@
           var btn = document.getElementById("dailyBtn");
           if (!btn) return;
           var done = dailyDoneDate === todayKey();
+          // Sequência de dias: cumprido hoje mostra quantos dias seguidos;
+          // cumprido ontem, avisa que hoje é para manter a sequência.
+          var streakNote = "";
+          if (done && dailyStreak >= 2) streakNote = " — sequência de " + dailyStreak + " dias!";
+          else if (!done && dailyDoneDate === yesterdayKey() && dailyStreak >= 1) {
+            streakNote = " — mantenha a sequência de " + dailyStreak + (dailyStreak === 1 ? " dia" : " dias");
+          }
           document.getElementById("dailyLabel").textContent = dailyChallenge().text +
-            (done ? " — cumprido, amanhã tem outro" : " — toque para começar");
+            (done ? " — cumprido, amanhã tem outro" + streakNote
+                  : " — toque para começar" + streakNote);
           document.getElementById("dailyState").textContent = done ? "Cumprido ✓" : "Valendo";
           btn.classList.toggle("done", done);
         }
@@ -664,6 +678,11 @@
           if (ch.noGuess && !boardNoGuess) return false;
           if (typeof ch.maxHints === "number" && (3 - hintsLeft) > ch.maxHints) return false;
           if (typeof ch.maxSecs === "number" && seconds > ch.maxSecs) return false;
+          // Cumprido ontem também: a sequência de dias cresce. Registro
+          // antigo sem sequência guardada vale pelo menos os 2 dias.
+          dailyStreak = dailyDoneDate === yesterdayKey()
+            ? (dailyStreak > 0 ? dailyStreak : 1) + 1
+            : 1;
           dailyDoneDate = todayKey();
           syncDailyBtn();
           return true;
@@ -671,7 +690,7 @@
 
         /* ---------- recordes salvos no aparelho ---------- */
         function loadBestTimes() {
-          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 }, bestStreak = 0, customBests = {}, streak = 0, game = null, daily = null;
+          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 }, bestStreak = 0, customBests = {}, streak = 0, game = null, daily = null, dailyStreak = 0;
           try {
             var raw = window.localStorage ? window.localStorage.getItem(BEST_KEY) : null;
             if (raw) {
@@ -719,9 +738,13 @@
               if (parsed && parsed.game && typeof parsed.game === "object") game = parsed.game;
               // Dia em que o desafio de hoje foi cumprido ("2026-12-23").
               if (parsed && typeof parsed.daily === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.daily)) daily = parsed.daily;
+              // Dias seguidos cumprindo o desafio diário.
+              if (parsed && typeof parsed.dailyStreak === "number" && isFinite(parsed.dailyStreak) && parsed.dailyStreak > 0) {
+                dailyStreak = Math.floor(parsed.dailyStreak);
+              }
             }
           } catch (e) { /* armazenamento indisponível: recordes valem só nesta sessão */ }
-          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime, bestStreak: bestStreak, customBests: customBests, streak: streak, game: game, daily: daily };
+          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime, bestStreak: bestStreak, customBests: customBests, streak: streak, game: game, daily: daily, dailyStreak: dailyStreak };
         }
         // Foto da partida em andamento para continuar depois de fechar.
         // Partida encerrada ou tabuleiro intocado não volta: null apaga.
@@ -758,6 +781,7 @@
             if (stats.streak > 0) data.streak = stats.streak;
             if (Object.keys(customBests).length) data.customBests = customBests;
             if (dailyDoneDate) data.daily = dailyDoneDate;
+            if (dailyStreak > 0) data.dailyStreak = dailyStreak;
             var snap = gameSnapshot();
             if (snap) data.game = snap;
             data.prefs = {
@@ -951,6 +975,10 @@
         }
         function startTimer() {
           stopTimer();
+          timerPaused = false;
+          // Nasceu com a página escondida (geração sem chute terminou em
+          // segundo plano): o relógio só anda quando a pessoa voltar.
+          if (document.visibilityState === "hidden") { timerPaused = true; startMs = 0; return; }
           // Conta pelo relógio, não pelos tiques: em segundo plano o
           // navegador atrasa o intervalo e o tempo ficava menor que o real.
           startMs = Date.now() - seconds * 1000;
@@ -966,6 +994,23 @@
           }, 250);
         }
         function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+        // Sair do jogo no meio (trocar de app, bloquear a tela) não conta
+        // no tempo: igual a fechar e voltar, que já não contava. Sem
+        // isso, responder uma mensagem no meio da partida estragava o
+        // recorde e o desafio com limite de segundos.
+        function pauseTimer() {
+          if (!started || over || timerPaused) return;
+          seconds = elapsedSeconds();
+          setTimerDisplay();
+          stopTimer();
+          startMs = 0;
+          timerPaused = true;
+        }
+        function resumeTimer() {
+          if (!timerPaused) return;
+          timerPaused = false;
+          if (started && !over) startTimer();
+        }
 
         /* ---------- board setup ---------- */
         function fitCells() {
@@ -1006,7 +1051,7 @@
           hintBtn.disabled = false;
           hintsLeft = 3;
           updateHintLabel();
-          seconds = 0; startMs = 0; lastSaveSec = 0; setTimerDisplay();
+          seconds = 0; startMs = 0; lastSaveSec = 0; timerPaused = false; setTimerDisplay();
           started = false; over = false; won = false;
           flagsUsed = 0; openCount = 0;
           cells = []; cellEls = [];
@@ -1504,9 +1549,12 @@
             updateCounter();
             setFace("cool");
             var perfect = hintsLeft === 3;
+            var dailyJustDone = checkDailyChallenge();
             var extras = (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : "") +
               (boardNoGuess ? " E foi sem chute: só lógica, do começo ao fim. ✓" : "") +
-              (checkDailyChallenge() ? " Desafio de hoje cumprido! 🎯" : "");
+              (dailyJustDone
+                ? " Desafio de hoje cumprido" + (dailyStreak >= 2 ? " — sequência de " + dailyStreak + " dias" : "") + "! 🎯"
+                : "");
             if (isRecord) {
               showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sigLabel(sig) : ""), seconds, prev);
               setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + extras, "win");
@@ -1888,10 +1936,20 @@
         });
 
         // Fechar/trocar de aba no meio da partida guarda o andamento com o
-        // tempo certo, mesmo sem nenhuma jogada recente.
-        window.addEventListener("pagehide", function () { if (!over) saveStored(); });
+        // tempo certo, mesmo sem nenhuma jogada recente — e o relógio
+        // pausa enquanto a página está escondida, voltando ao retornar.
+        window.addEventListener("pagehide", function () { pauseTimer(); if (!over) saveStored(); });
+        window.addEventListener("pageshow", function () { resumeTimer(); syncDailyBtn(); });
         document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "hidden" && !over) saveStored();
+          if (document.visibilityState === "hidden") {
+            pauseTimer();
+            if (!over) saveStored();
+          } else {
+            resumeTimer();
+            // Voltou no dia seguinte com a página aberta: o desafio de
+            // hoje (e a sequência) já é o novo.
+            syncDailyBtn();
+          }
         });
 
         var resizeT = null;
