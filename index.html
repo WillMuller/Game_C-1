@@ -232,6 +232,33 @@
         .records ul { grid-template-columns: 1fr; }
       }
 
+      /* ---------- Copiar resultado (só aparece na vitória) ---------- */
+      .win-actions {
+        display: none;
+        margin-top: 10px;
+        flex-wrap: wrap; gap: 8px;
+        align-items: center; justify-content: center;
+      }
+      .win-actions.show { display: flex; }
+      .win-actions .copy-btn { flex: none; min-width: min(240px, 100%); }
+      .copy-fallback {
+        flex-basis: 100%;
+        display: flex; flex-direction: column; gap: 4px;
+        font-size: .78rem; font-weight: 700; color: var(--ink-soft);
+        text-align: left;
+      }
+      .copy-fallback[hidden] { display: none; }
+      .copy-fallback textarea {
+        font: inherit; font-size: .86rem; font-weight: 600;
+        width: 100%; padding: 8px; resize: vertical;
+        background: #fff; color: #111;
+        border: 2px solid;
+        border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
+      }
+      @media (prefers-color-scheme: dark) {
+        .copy-fallback textarea { background: #14161a; color: #eef0f2; }
+      }
+
       .record-banner {
         display: none;
         margin-top: 10px; padding: 9px 12px;
@@ -476,6 +503,17 @@
 
       <p class="status" id="status" role="status" aria-live="polite">Toque numa casa para começar. O primeiro toque nunca tem mina.</p>
 
+      <div class="win-actions" id="winActions">
+        <button class="tool-btn copy-btn" id="copyResultBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V4.5a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 0 4 4.5v9A1.5 1.5 0 0 0 5.5 15H8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span id="copyResultLabel" aria-live="polite">Copiar resultado</span>
+        </button>
+        <label class="copy-fallback" id="copyFallbackWrap" hidden>
+          Copiar automático não funcionou aqui — selecione o texto e copie:
+          <textarea id="copyFallback" readonly rows="3"></textarea>
+        </label>
+      </div>
+
       <div class="record-banner" id="recordBanner"></div>
 
       <div class="stats" role="group" aria-label="Estatísticas">
@@ -501,8 +539,8 @@
       <p><b>Bandeira:</b> no computador, clique com o botão direito. No celular, segure a casa por meio segundo — ou ligue o <b>Modo bandeira</b> e toque direto. Repetir na mesma casa troca a bandeira por <b>?</b> (dúvida) e depois limpa a marca, como no clássico. Se as bandeiras passarem do número de minas, o contador fica negativo e o jogo avisa.</p>
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — primeiro uma que já dá para deduzir pelos números abertos; se não houver, uma segura perto deles. São 3 por partida.</p>
-      <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão. Cumprir vários dias seguidos monta uma <b>sequência de dias</b>, mostrada no próprio botão; pular um dia recomeça a contagem.</p>
-      <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso.</p>
+      <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão. Cumprir vários dias seguidos monta uma <b>sequência de dias</b>, mostrada no próprio botão; pular um dia recomeça a contagem. Ao vencer, o botão <b>Copiar resultado</b> copia um resuminho da partida (dificuldade, tempo, dicas e o desafio de hoje) para colar onde quiser.</p>
+      <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso. Quando o <b>Desafio de hoje</b> é vencer no Difícil sem chute, a geração repete algumas vezes antes de desistir; se mesmo assim cair no tabuleiro comum, o aviso conta que vencer aquela partida não cumpre o desafio.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada.</p>
       <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho); o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; se o desafio de hoje já foi cumprido e a sequência de dias dele. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio — ou só trocou de app e voltou? Continua de onde parou, sem contar o tempo fora: o relógio pausa enquanto você está fora do jogo. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
@@ -552,6 +590,11 @@
         var hintBtn = document.getElementById("hintBtn");
         var hintLabel = document.getElementById("hintLabel");
         var recordBannerEl = document.getElementById("recordBanner");
+        var winActionsEl = document.getElementById("winActions");
+        var copyResultBtn = document.getElementById("copyResultBtn");
+        var copyResultLabel = document.getElementById("copyResultLabel");
+        var copyFallbackWrap = document.getElementById("copyFallbackWrap");
+        var copyFallbackEl = document.getElementById("copyFallback");
 
         var diffKey = "facil";
         // baseCfg é o tabuleiro escolhido; cfg é o que está em jogo, que
@@ -567,6 +610,8 @@
         var boardNoGuess = false;   // o tabuleiro em jogo foi gerado sem chute
         var generating = false, genToken = 0; // geração do tabuleiro sem chute
         var hintsLeft = 3, hintTimer = null, hintIdx = -1;
+        var dailyAttempt = false; // partida montada pelo botão Desafio de hoje
+        var lastWin = null, copyTimer = null; // dados da vitória p/ o Copiar resultado
         var focusIdx = 0;   // casa que recebe o Tab (as outras andam pelas setas)
         var warnActive = false; // aviso temporário no status, limpo na próxima jogada boa
         var BEST_KEY = "campo-minado-melhores-tempos-v1";
@@ -669,15 +714,29 @@
           document.getElementById("dailyState").textContent = done ? "Cumprido ✓" : "Valendo";
           btn.classList.toggle("done", done);
         }
-        // Chamado ao vencer: cumpre o desafio se a partida bate com o de
-        // hoje (vale mesmo sem ter começado pelo botão do desafio).
-        function checkDailyChallenge() {
-          if (dailyDoneDate === todayKey()) return false;
+        // A vitória atual bate com a condição do desafio de hoje?
+        // (dificuldade, sem chute de verdade, dicas e tempo)
+        function dailyWinMatches() {
           var ch = dailyChallenge();
           if (diffKey !== ch.diff) return false;
           if (ch.noGuess && !boardNoGuess) return false;
           if (typeof ch.maxHints === "number" && (3 - hintsLeft) > ch.maxHints) return false;
           if (typeof ch.maxSecs === "number" && seconds > ch.maxSecs) return false;
+          return true;
+        }
+        // O desafio de hoje (ainda não cumprido) exige tabuleiro sem chute
+        // nesta dificuldade? É o caso em que cair no tabuleiro comum faz a
+        // vitória não contar para o desafio.
+        function dailyNeedsNoGuessBoard() {
+          if (dailyDoneDate === todayKey()) return false;
+          var ch = dailyChallenge();
+          return !!(ch.noGuess && ch.diff === diffKey);
+        }
+        // Chamado ao vencer: cumpre o desafio se a partida bate com o de
+        // hoje (vale mesmo sem ter começado pelo botão do desafio).
+        function checkDailyChallenge() {
+          if (dailyDoneDate === todayKey()) return false;
+          if (!dailyWinMatches()) return false;
           // Cumprido ontem também: a sequência de dias cresce. Registro
           // antigo sem sequência guardada vale pelo menos os 2 dias.
           dailyStreak = dailyDoneDate === yesterdayKey()
@@ -761,6 +820,7 @@
             base: { rows: baseCfg.rows, cols: baseCfg.cols, mines: baseCfg.mines },
             cfg: { rows: cfg.rows, cols: cfg.cols, mines: cfg.mines },
             started: started, boardNoGuess: boardNoGuess, flagMode: flagMode,
+            dailyAttempt: dailyAttempt,
             hintsLeft: hintsLeft,
             seconds: started ? elapsedSeconds() : 0,
             mines: bits("mine"), open: bits("open"), flag: bits("flag"), q: bits("q")
@@ -1045,6 +1105,12 @@
         function resetTransient() {
           stopTimer();
           genToken++; generating = false; boardNoGuess = false;
+          dailyAttempt = false;
+          lastWin = null;
+          if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+          if (winActionsEl) winActionsEl.classList.remove("show");
+          if (copyFallbackWrap) copyFallbackWrap.hidden = true;
+          if (copyResultLabel) copyResultLabel.textContent = "Copiar resultado";
           hideRecordBanner();
           if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
           hintIdx = -1;
@@ -1181,6 +1247,7 @@
 
           resetTransient();
           boardNoGuess = g.boardNoGuess === true;
+          dailyAttempt = g.dailyAttempt === true;
           started = wasStarted;
           if (started) stats.games++; // a partida restaurada conta nesta sessão
           hintsLeft = hints;
@@ -1328,16 +1395,28 @@
         function startNoGuessGame(safeIdx) {
           generating = true;
           var token = ++genToken;
+          // No Difícil, um tabuleiro sem chute é bem mais raro: quando é o
+          // Desafio de hoje que exige sem chute, a geração repete em até 3
+          // rodadas de 5s (teto de ~15s) antes de cair no tabuleiro comum,
+          // para a vitória ter chance de contar para o desafio. Nas outras
+          // partidas vale o limite de sempre, uma rodada só.
+          var forDailyHard = diffKey === "dificil" && dailyNeedsNoGuessBoard();
+          var rounds = forDailyHard ? 3 : 1;
+          var round = 1;
           var deadline = Date.now() + 5000;
           setFace("ooh");
-          setStatus("Gerando um tabuleiro sem chute… conferindo se ele se resolve só por lógica.");
+          setStatus(forDailyHard
+            ? "Gerando um tabuleiro sem chute para o Desafio de hoje… conferindo se ele se resolve só por lógica (tentativa 1 de " + rounds + ")."
+            : "Gerando um tabuleiro sem chute… conferindo se ele se resolve só por lógica.");
           function finish(mineList, guaranteed) {
             generating = false;
             boardNoGuess = guaranteed;
             applyMines(mineList);
             beginGame(guaranteed
               ? "Tabuleiro sem chute pronto! Dá para vencer só deduzindo pelos números."
-              : "Não achei um tabuleiro sem chute a tempo neste tamanho — este pode exigir um chute no fim.");
+              : dailyNeedsNoGuessBoard()
+                ? "Não achei um tabuleiro sem chute a tempo, nem repetindo a geração — este é um tabuleiro comum e pode exigir um chute no fim. Como o Desafio de hoje pede sem chute, vencer esta partida não cumpre o desafio; comece um novo jogo para tentar de novo."
+                : "Não achei um tabuleiro sem chute a tempo neste tamanho — este pode exigir um chute no fim.");
             setFace("smile");
             doReveal(safeIdx);
           }
@@ -1348,7 +1427,17 @@
             while (Date.now() - sliceStart < 14) {
               var mineList = randomMineList(safeIdx);
               if (isSolvable(mineList, safeIdx)) { finish(mineList, true); return; }
-              if (Date.now() > deadline) { finish(randomMineList(safeIdx), false); return; }
+              if (Date.now() > deadline) {
+                if (round < rounds) {
+                  round++;
+                  deadline = Date.now() + 5000;
+                  setStatus("Ainda gerando o tabuleiro sem chute do Desafio de hoje… tentativa " + round + " de " + rounds +
+                    ", para a vitória contar para o desafio. Toque em Novo jogo para desistir da espera.");
+                  setTimeout(chunk, 0); // respiro para o aviso aparecer
+                  return;
+                }
+                finish(randomMineList(safeIdx), false); return;
+              }
             }
             setTimeout(chunk, 0);
           }
@@ -1555,6 +1644,20 @@
               (dailyJustDone
                 ? " Desafio de hoje cumprido" + (dailyStreak >= 2 ? " — sequência de " + dailyStreak + " dias" : "") + "! 🎯"
                 : "");
+            // Dados da vitória para o botão Copiar resultado.
+            lastWin = {
+              label: PRESETS[diffKey].label + (sig ? " (" + sigLabel(sig) + ")" : ""),
+              seconds: seconds,
+              hintsUsed: 3 - hintsLeft,
+              daily: dailyJustDone ? "cumprido"
+                : (dailyWinMatches() && dailyDoneDate === todayKey()) ? "ja-cumprido"
+                : dailyAttempt ? "nao-contou"
+                : "nao"
+            };
+            if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+            copyResultLabel.textContent = "Copiar resultado";
+            copyFallbackWrap.hidden = true;
+            winActionsEl.classList.add("show");
             if (isRecord) {
               showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sigLabel(sig) : ""), seconds, prev);
               setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + extras, "win");
@@ -1566,6 +1669,8 @@
             if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
           } else {
             stats.streak = 0;
+            lastWin = null;
+            winActionsEl.classList.remove("show");
             cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.open = true; } renderCell(i); });
             setFace("dead");
             setStatus("BOOM! Você pisou numa mina. Toque no rostinho para tentar de novo.", "lose");
@@ -1577,6 +1682,52 @@
           saveStored();
           updateStats();
         }
+
+        /* ---------- copiar resultado da vitória ---------- */
+        function winResultText() {
+          if (!lastWin) return "";
+          var hints = lastWin.hintsUsed === 0 ? "sem usar dica"
+            : lastWin.hintsUsed === 1 ? "1 dica usada"
+            : lastWin.hintsUsed + " dicas usadas";
+          var daily = lastWin.daily === "cumprido" ? "Desafio de hoje: cumprido ✓"
+            : lastWin.daily === "ja-cumprido" ? "Desafio de hoje: já estava cumprido ✓"
+            : lastWin.daily === "nao-contou" ? "Desafio de hoje: esta partida não contou"
+            : "Desafio de hoje: não foi desta partida";
+          return "Campo Minado 🏆\n" +
+            "Vitória no " + lastWin.label + " em " + lastWin.seconds + "s, " + hints + ".\n" +
+            daily;
+        }
+        function markCopied() {
+          copyFallbackWrap.hidden = true;
+          copyResultLabel.textContent = "Copiado! ✓";
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            copyTimer = null;
+            copyResultLabel.textContent = "Copiar resultado";
+          }, 2500);
+        }
+        function copyFallback(text) {
+          // Sem a API de copiar (ou ela recusou): mostra o texto já
+          // selecionado para copiar na mão; antes, tenta o caminho
+          // antigo, que em alguns aparelhos ainda copia direto.
+          copyFallbackEl.value = text;
+          copyFallbackWrap.hidden = false;
+          copyFallbackEl.focus();
+          copyFallbackEl.select();
+          var done = false;
+          try { done = document.execCommand && document.execCommand("copy"); } catch (e) { done = false; }
+          if (done) markCopied();
+          else copyResultLabel.textContent = "Copie o texto abaixo";
+        }
+        copyResultBtn.addEventListener("click", function () {
+          if (!lastWin) return;
+          var text = winResultText();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied, function () { copyFallback(text); });
+          } else {
+            copyFallback(text);
+          }
+        });
 
         /* ---------- cell input: click, right-click, long-press, chord ---------- */
         function attachCell(el, i) {
@@ -1858,7 +2009,14 @@
           document.getElementById("customPanel").classList.remove("open");
           savePrefs();
           newGame();
-          setStatus("Desafio de hoje: " + ch.text.toLowerCase() + ". Toque numa casa para começar!");
+          dailyAttempt = true;
+          saveStored();
+          // Não apaga o aviso do Modo bandeira que o newGame colocou:
+          // com ele ligado, o primeiro toque só põe bandeira, não revela.
+          setStatus("Desafio de hoje: " + ch.text.toLowerCase() + ". Toque numa casa para começar!" +
+            (flagMode
+              ? " Atenção: o Modo bandeira está ligado — desligue para revelar a primeira casa (com ele ligado, tocar só coloca ou tira a bandeira)."
+              : ""));
         });
         syncDailyBtn();
 
