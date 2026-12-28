@@ -491,11 +491,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 v5 h3.5 L12 19 V5 L7.5 9.5 H4 Z" fill="currentColor"/><path class="snd-waves" d="M15.5 9.2 a4 4 0 0 1 0 5.6 M18 6.8 a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>
           Som
         </button>
-        <button class="tool-btn" id="newBtn">
+        <button class="tool-btn" id="newBtn" title="Novo jogo (tecla N)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 a7.5 7.5 0 1 1 -6.6 4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M4.6 4.8 v4.4 h4.4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Novo jogo
         </button>
-        <button class="tool-btn" id="hintBtn">
+        <button class="tool-btn" id="hintBtn" title="Pedir dica (tecla D)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 a6.2 6.2 0 0 1 3.6 11.2 c-.7.6-1.1 1.1-1.3 1.9 h-4.6 c-.2-.8-.6-1.3-1.3-1.9 A6.2 6.2 0 0 1 12 2.8 Z" fill="#f5b921" stroke="currentColor" stroke-width="1.3"/><path d="M9.8 18.8 h4.4 M10.4 21.4 h3.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/></svg>
           <span id="hintLabel">Dica (3)</span>
         </button>
@@ -542,7 +542,7 @@
       <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão. Cumprir vários dias seguidos monta uma <b>sequência de dias</b>, mostrada no próprio botão; pular um dia recomeça a contagem. Ao vencer, o botão <b>Copiar resultado</b> copia um resuminho da partida (dificuldade, tempo, dicas e o desafio de hoje) para colar onde quiser.</p>
       <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso. Quando o <b>Desafio de hoje</b> é vencer no Difícil sem chute, a geração repete algumas vezes antes de desistir; se mesmo assim cair no tabuleiro comum, o aviso conta que vencer aquela partida não cumpre o desafio.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
-      <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada.</p>
+      <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada. Fora dos campos de tamanho, <b>N</b> começa um novo jogo e <b>D</b> pede uma dica.</p>
       <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho); o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; se o desafio de hoje já foi cumprido e a sequência de dias dele. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio — ou só trocou de app e voltou? Continua de onde parou, sem contar o tempo fora: o relógio pausa enquanto você está fora do jogo. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
       <p class="sign">Willian Muller · @WillMuller</p>
     </div>
@@ -611,6 +611,7 @@
         var generating = false, genToken = 0; // geração do tabuleiro sem chute
         var hintsLeft = 3, hintTimer = null, hintIdx = -1;
         var dailyAttempt = false; // partida montada pelo botão Desafio de hoje
+        var dailyAttemptDate = ""; // dia dessa tentativa (não vale para o desafio de outro dia)
         var lastWin = null, copyTimer = null; // dados da vitória p/ o Copiar resultado
         var focusIdx = 0;   // casa que recebe o Tab (as outras andam pelas setas)
         var warnActive = false; // aviso temporário no status, limpo na próxima jogada boa
@@ -820,7 +821,8 @@
             base: { rows: baseCfg.rows, cols: baseCfg.cols, mines: baseCfg.mines },
             cfg: { rows: cfg.rows, cols: cfg.cols, mines: cfg.mines },
             started: started, boardNoGuess: boardNoGuess, flagMode: flagMode,
-            dailyAttempt: dailyAttempt,
+            dailyAttempt: dailyAttempt && dailyAttemptDate === todayKey(),
+            dailyDate: dailyAttemptDate,
             hintsLeft: hintsLeft,
             seconds: started ? elapsedSeconds() : 0,
             mines: bits("mine"), open: bits("open"), flag: bits("flag"), q: bits("q")
@@ -1105,7 +1107,7 @@
         function resetTransient() {
           stopTimer();
           genToken++; generating = false; boardNoGuess = false;
-          dailyAttempt = false;
+          dailyAttempt = false; dailyAttemptDate = "";
           lastWin = null;
           if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
           if (winActionsEl) winActionsEl.classList.remove("show");
@@ -1247,7 +1249,11 @@
 
           resetTransient();
           boardNoGuess = g.boardNoGuess === true;
-          dailyAttempt = g.dailyAttempt === true;
+          // Tentativa montada ontem não é tentativa do desafio de hoje:
+          // só volta se foi montada hoje (vencer cumprindo a condição de
+          // hoje continua contando, com ou sem o botão).
+          dailyAttempt = g.dailyAttempt === true && g.dailyDate === todayKey();
+          dailyAttemptDate = dailyAttempt ? g.dailyDate : "";
           started = wasStarted;
           if (started) stats.games++; // a partida restaurada conta nesta sessão
           hintsLeft = hints;
@@ -2010,6 +2016,7 @@
           savePrefs();
           newGame();
           dailyAttempt = true;
+          dailyAttemptDate = todayKey();
           saveStored();
           // Não apaga o aviso do Modo bandeira que o newGame colocou:
           // com ele ligado, o primeiro toque só põe bandeira, não revela.
@@ -2019,6 +2026,20 @@
               : ""));
         });
         syncDailyBtn();
+        // Página aberta virando a meia-noite: o botão já mostra o desafio
+        // do dia novo (sem precisar trocar de app e voltar), e a tentativa
+        // montada ontem deixa de valer como tentativa de hoje.
+        (function scheduleDailyRefresh() {
+          var now = new Date();
+          var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+          setTimeout(function () {
+            if (dailyAttemptDate && dailyAttemptDate !== todayKey()) {
+              dailyAttempt = false; dailyAttemptDate = "";
+            }
+            syncDailyBtn();
+            scheduleDailyRefresh();
+          }, Math.max(1000, next - now));
+        })();
 
         soundBtn.addEventListener("click", function () {
           soundOn = !soundOn;
@@ -2108,6 +2129,17 @@
             // hoje (e a sequência) já é o novo.
             syncDailyBtn();
           }
+        });
+
+        // Atalhos: N começa um novo jogo, D pede uma dica. Digitando num
+        // campo (tamanhos personalizados, texto do resultado) as teclas
+        // são do campo, e com Ctrl/Cmd/Alt são do navegador.
+        document.addEventListener("keydown", function (e) {
+          if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+          var t = e.target;
+          if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+          if (e.key === "n" || e.key === "N") { e.preventDefault(); newGame(); }
+          else if (e.key === "d" || e.key === "D") { e.preventDefault(); hintBtn.click(); }
         });
 
         var resizeT = null;
