@@ -241,6 +241,7 @@
       }
       .win-actions.show { display: flex; }
       .win-actions .copy-btn { flex: none; min-width: min(240px, 100%); }
+      .win-actions .tool-btn[hidden] { display: none; }
       .copy-fallback {
         flex-basis: 100%;
         display: flex; flex-direction: column; gap: 4px;
@@ -508,6 +509,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V4.5a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 0 4 4.5v9A1.5 1.5 0 0 0 5.5 15H8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           <span id="copyResultLabel" aria-live="polite">Copiar resultado</span>
         </button>
+        <button class="tool-btn copy-btn" id="revengeBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M4.2 19.6v-4.4h4.4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Revanche: mesmo campo</span>
+        </button>
         <label class="copy-fallback" id="copyFallbackWrap" hidden>
           Copiar automático não funcionou aqui — selecione o texto e copie:
           <textarea id="copyFallback" readonly rows="3"></textarea>
@@ -540,6 +545,7 @@
       <p><b>Atalho:</b> toque num número já aberto com o número certo de bandeiras ao redor para abrir as outras casas de uma vez — botão direito ou segurar o número também funciona. Vença revelando todas as casas sem mina.</p>
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — primeiro uma que já dá para deduzir pelos números abertos; se não houver, uma segura perto deles. São 3 por partida.</p>
       <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão. Cumprir vários dias seguidos monta uma <b>sequência de dias</b>, mostrada no próprio botão; pular um dia recomeça a contagem. Ao vencer, o botão <b>Copiar resultado</b> copia um resuminho da partida (dificuldade, tempo, dicas e o desafio de hoje) para colar onde quiser.</p>
+      <p><b>Revanche:</b> ao terminar uma partida, o botão <b>Revanche: mesmo campo</b> monta o tabuleiro de novo com as minas exatamente nos mesmos lugares, para tentar vencer o campo que te pegou. Como você já viu onde as minas estavam, a revanche é treino: não conta para recorde, sequência de vitórias nem para o Desafio de hoje — e agora o primeiro toque pode ter mina.</p>
       <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso. Quando o <b>Desafio de hoje</b> é vencer no Difícil sem chute, a geração repete algumas vezes antes de desistir; se mesmo assim cair no tabuleiro comum, o aviso conta que vencer aquela partida não cumpre o desafio.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada. Fora dos campos de tamanho, <b>N</b> começa um novo jogo e <b>D</b> pede uma dica.</p>
@@ -613,6 +619,8 @@
         var dailyAttempt = false; // partida montada pelo botão Desafio de hoje
         var dailyAttemptDate = ""; // dia dessa tentativa (não vale para o desafio de outro dia)
         var lastWin = null, copyTimer = null; // dados da vitória p/ o Copiar resultado
+        var isRevenge = false;   // revanche: mesmo campo, vale como treino
+        var lastLayout = null;   // minas da última partida encerrada (p/ a revanche)
         var focusIdx = 0;   // casa que recebe o Tab (as outras andam pelas setas)
         var warnActive = false; // aviso temporário no status, limpo na próxima jogada boa
         var BEST_KEY = "campo-minado-melhores-tempos-v1";
@@ -812,7 +820,8 @@
           if (over || !cells.length) return null;
           var marks = 0;
           cells.forEach(function (c) { if (c.flag || c.q) marks++; });
-          if (!started && !marks) return null;
+          // Revanche intocada também volta: as minas já estão no lugar.
+          if (!started && !marks && !isRevenge) return null;
           function bits(key) {
             return cells.map(function (c) { return c[key] ? "1" : "0"; }).join("");
           }
@@ -820,7 +829,7 @@
             v: 1, diff: diffKey,
             base: { rows: baseCfg.rows, cols: baseCfg.cols, mines: baseCfg.mines },
             cfg: { rows: cfg.rows, cols: cfg.cols, mines: cfg.mines },
-            started: started, boardNoGuess: boardNoGuess, flagMode: flagMode,
+            started: started, boardNoGuess: boardNoGuess, flagMode: flagMode, revenge: isRevenge,
             dailyAttempt: dailyAttempt && dailyAttemptDate === todayKey(),
             dailyDate: dailyAttemptDate,
             hintsLeft: hintsLeft,
@@ -1024,7 +1033,8 @@
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
           var noHintEl = document.getElementById("stNoHint");
           if (noHintEl) {
-            noHintEl.textContent = (over && won && hintsLeft === 3) ? "cumprido! ★"
+            noHintEl.textContent = isRevenge ? "revanche (treino)"
+              : (over && won && hintsLeft === 3) ? "cumprido! ★"
               : over ? "—"
               : hintsLeft === 3 ? "valendo" : "dica usada";
           }
@@ -1107,6 +1117,7 @@
         function resetTransient() {
           stopTimer();
           genToken++; generating = false; boardNoGuess = false;
+          isRevenge = false;
           dailyAttempt = false; dailyAttemptDate = "";
           lastWin = null;
           if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
@@ -1225,8 +1236,12 @@
             if (isFlag && isQ) return false;
           }
           var wasStarted = g.started === true;
+          var wasRevenge = g.revenge === true;
           if (wasStarted && mineCount !== cur.mines) return false;
-          if (!wasStarted && (mineCount !== 0 || openN !== 0)) return false;
+          // Revanche guardada antes do primeiro toque já tem as minas no
+          // lugar; partida comum intocada, não.
+          if (!wasStarted && openN !== 0) return false;
+          if (!wasStarted && mineCount !== (wasRevenge ? cur.mines : 0)) return false;
           if (openN >= total - cur.mines) return false; // já tinha vencido
           var hints = Math.floor(g.hintsLeft);
           if (!isFinite(hints) || hints < 0 || hints > 3) hints = 3;
@@ -1248,6 +1263,7 @@
           document.getElementById("customPanel").classList.toggle("open", diffKey === "custom");
 
           resetTransient();
+          isRevenge = wasRevenge;
           boardNoGuess = g.boardNoGuess === true;
           // Tentativa montada ontem não é tentativa do desafio de hoje:
           // só volta se foi montada hoje (vencer cumprindo a condição de
@@ -1255,7 +1271,7 @@
           dailyAttempt = g.dailyAttempt === true && g.dailyDate === todayKey();
           dailyAttemptDate = dailyAttempt ? g.dailyDate : "";
           started = wasStarted;
-          if (started) stats.games++; // a partida restaurada conta nesta sessão
+          if (started && !isRevenge) stats.games++; // a partida restaurada conta nesta sessão
           hintsLeft = hints;
           updateHintLabel();
           seconds = secs; lastSaveSec = secs; setTimerDisplay();
@@ -1277,10 +1293,13 @@
           if (started) startTimer();
           var totalSafe = total - cur.mines;
           var pct = totalSafe > 0 ? Math.floor((openCount / totalSafe) * 100) : 0;
-          setStatus(started
-            ? "Partida restaurada de onde você parou: " + pct + "% do campo aberto, tempo em " + seconds + "s" +
-              (flagMode ? ", modo bandeira ligado" : "") + ". Continue deduzindo pelos números."
-            : "Partida restaurada com suas marcas no tabuleiro. Toque numa casa para começar — o primeiro toque nunca tem mina.");
+          setStatus(isRevenge
+            ? "Revanche restaurada de onde você parou: mesmo campo de antes, " + pct + "% aberto, tempo em " + seconds +
+              "s. Vale como treino e o primeiro toque pode ter mina."
+            : started
+              ? "Partida restaurada de onde você parou: " + pct + "% do campo aberto, tempo em " + seconds + "s" +
+                (flagMode ? ", modo bandeira ligado" : "") + ". Continue deduzindo pelos números."
+              : "Partida restaurada com suas marcas no tabuleiro. Toque numa casa para começar — o primeiro toque nunca tem mina.");
           updateStats();
           saveStored();
           return true;
@@ -1510,7 +1529,7 @@
         /* ---------- game actions ---------- */
         function beginGame(msg) {
           started = true;
-          stats.games++;
+          if (!isRevenge) stats.games++; // revanche é treino: fora das estatísticas
           startTimer();
           updateStats();
           setStatus(msg || "Partida começou! Use os números para deduzir onde estão as minas.");
@@ -1525,9 +1544,11 @@
             return;
           }
           if (!started) {
-            if (noGuess) { startNoGuessGame(i); return; }
-            placeMines(i);
-            beginGame();
+            // Na revanche as minas já estão no lugar (mesmo campo): nada
+            // de gerar tabuleiro novo nem garantir o primeiro toque.
+            if (isRevenge) beginGame("Revanche valendo! Mesmo campo de antes — vença sem pisar nas minas que você já viu.");
+            else if (noGuess) { startNoGuessGame(i); return; }
+            else { placeMines(i); beginGame(); }
           }
           doReveal(i);
         }
@@ -1613,11 +1634,24 @@
 
         function gameOver(didWin) {
           over = true; won = didWin;
-          stats.finished++;
-          // O total no aparelho conta só partidas encerradas, igual ao
-          // aproveitamento da sessão: abandonar no meio não entra.
-          lifetime.finished++;
-          if (didWin) lifetime.wins++;
+          // Guarda o campo para a revanche: mesmo tamanho, mesmas minas.
+          lastLayout = {
+            diff: diffKey,
+            base: { rows: baseCfg.rows, cols: baseCfg.cols, mines: baseCfg.mines, label: baseCfg.label },
+            cfg: { rows: cfg.rows, cols: cfg.cols, mines: cfg.mines, label: cfg.label },
+            boardNoGuess: boardNoGuess,
+            mines: cells.map(function (c, i) { return c.mine ? i : -1; }).filter(function (i) { return i >= 0; })
+          };
+          // Revanche é treino (as minas já foram vistas): não entra nas
+          // estatísticas, no total do aparelho, na sequência, no recorde
+          // nem no Desafio de hoje.
+          if (!isRevenge) {
+            stats.finished++;
+            // O total no aparelho conta só partidas encerradas, igual ao
+            // aproveitamento da sessão: abandonar no meio não entra.
+            lifetime.finished++;
+            if (didWin) lifetime.wins++;
+          }
           saveStored();
           hintBtn.disabled = true;
           // Vitória em menos de 1s conta 1s: recorde de 0s nunca seria batido.
@@ -1625,15 +1659,17 @@
           setTimerDisplay();
           stopTimer();
           if (didWin) {
-            stats.wins++;
-            stats.streak++;
-            // A melhor sequência só sobe: quando a atual passa do recorde
-            // guardado, o recorde acompanha (e fica salvo no aparelho).
-            if (stats.streak > bestStreak) bestStreak = stats.streak;
-            saveStored();
+            if (!isRevenge) {
+              stats.wins++;
+              stats.streak++;
+              // A melhor sequência só sobe: quando a atual passa do recorde
+              // guardado, o recorde acompanha (e fica salvo no aparelho).
+              if (stats.streak > bestStreak) bestStreak = stats.streak;
+              saveStored();
+            }
             var sig = diffKey === "custom" ? customSig(baseCfg) : "";
             var prev = diffKey === "custom" ? customBests[sig] : stats.best[diffKey];
-            var isRecord = (typeof prev !== "number") || seconds < prev;
+            var isRecord = !isRevenge && ((typeof prev !== "number") || seconds < prev);
             if (isRecord) {
               stats.best[diffKey] = seconds;
               if (sig) { bestCustomCfg = sig; customBests[sig] = seconds; }
@@ -1644,14 +1680,15 @@
             updateCounter();
             setFace("cool");
             var perfect = hintsLeft === 3;
-            var dailyJustDone = checkDailyChallenge();
+            var dailyJustDone = !isRevenge && checkDailyChallenge();
             var extras = (perfect ? " Partida perfeita: sem usar nenhuma dica! ★" : "") +
               (boardNoGuess ? " E foi sem chute: só lógica, do começo ao fim. ✓" : "") +
               (dailyJustDone
                 ? " Desafio de hoje cumprido" + (dailyStreak >= 2 ? " — sequência de " + dailyStreak + " dias" : "") + "! 🎯"
                 : "");
-            // Dados da vitória para o botão Copiar resultado.
-            lastWin = {
+            // Dados da vitória para o botão Copiar resultado (na revanche
+            // ele some: o resultado de treino não se compartilha como vitória).
+            lastWin = isRevenge ? null : {
               label: PRESETS[diffKey].label + (sig ? " (" + sigLabel(sig) + ")" : ""),
               seconds: seconds,
               hintsUsed: 3 - hintsLeft,
@@ -1663,8 +1700,11 @@
             if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
             copyResultLabel.textContent = "Copiar resultado";
             copyFallbackWrap.hidden = true;
+            copyResultBtn.hidden = isRevenge;
             winActionsEl.classList.add("show");
-            if (isRecord) {
+            if (isRevenge) {
+              setStatus("Revanche vencida em " + seconds + "s! Você limpou o mesmo campo que te pegou. 🏆 Como é treino, não contou para recorde, sequência nem Desafio de hoje." + extras, "win");
+            } else if (isRecord) {
               showRecordBanner(PRESETS[diffKey].label + (sig ? " " + sigLabel(sig) : ""), seconds, prev);
               setStatus("Novo recorde! Você venceu em " + seconds + "s! Campo limpo, sem pisar em nenhuma mina. 🏆" + extras, "win");
             } else {
@@ -1674,12 +1714,16 @@
             confettiRain();
             if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
           } else {
-            stats.streak = 0;
+            if (!isRevenge) stats.streak = 0; // perder a revanche não zera a sequência
             lastWin = null;
-            winActionsEl.classList.remove("show");
+            copyResultBtn.hidden = true;
+            copyFallbackWrap.hidden = true;
+            winActionsEl.classList.add("show"); // só a revanche aparece na derrota
             cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.open = true; } renderCell(i); });
             setFace("dead");
-            setStatus("BOOM! Você pisou numa mina. Toque no rostinho para tentar de novo.", "lose");
+            setStatus(isRevenge
+              ? "BOOM! A revanche também explodiu. Toque em Revanche para tentar o mesmo campo outra vez, ou no rostinho para um campo novo."
+              : "BOOM! Você pisou numa mina. Toque no rostinho para tentar de novo — ou em Revanche para jogar o mesmo campo outra vez.", "lose");
             sndBoom();
             if (navigator.vibrate) navigator.vibrate([90, 50, 140]);
           }
@@ -1688,6 +1732,35 @@
           saveStored();
           updateStats();
         }
+
+        /* ---------- revanche: mesmo campo, como treino ---------- */
+        function startRevenge() {
+          if (!lastLayout || generating) return;
+          diffKey = lastLayout.diff;
+          baseCfg = lastLayout.base;
+          cfg = lastLayout.cfg; // mesma orientação da partida encerrada
+          if (diffKey === "custom") {
+            PRESETS.custom = baseCfg;
+            document.getElementById("inRows").value = baseCfg.rows;
+            document.getElementById("inCols").value = baseCfg.cols;
+            document.getElementById("inMines").value = baseCfg.mines;
+          }
+          document.getElementById("customPanel").classList.toggle("open", diffKey === "custom");
+          resetTransient();
+          isRevenge = true;
+          boardNoGuess = lastLayout.boardNoGuess;
+          buildCells();
+          applyMines(lastLayout.mines.slice());
+          renderAll();
+          updateCounter();
+          syncDiffButtons();
+          setFace("smile");
+          setStatus("Revanche: mesmo campo de antes, minas nos mesmos lugares. Vale como treino — não conta para recorde, sequência nem Desafio de hoje. Cuidado: agora o primeiro toque pode ter mina." +
+            (flagMode ? " Atenção: o Modo bandeira está ligado — tocar só coloca ou tira a bandeira." : ""));
+          updateStats();
+          saveStored(); // a revanche em andamento também volta ao reabrir
+        }
+        document.getElementById("revengeBtn").addEventListener("click", startRevenge);
 
         /* ---------- copiar resultado da vitória ---------- */
         function winResultText() {
