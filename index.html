@@ -529,6 +529,7 @@
         <span title="Vitórias seguidas atuais; fica guardada neste aparelho e zera ao perder">Vitórias seguidas: <b id="stStreak">0</b></span>
         <span title="Maior sequência de vitórias seguidas já alcançada neste aparelho; perder zera a sequência atual, não este recorde">Melhor sequência: <b id="stBestStreak">0</b></span>
         <span>Melhor tempo: <b id="stBest">—</b></span>
+        <span title="Casas abertas por minuto na vitória de maior ritmo, somando todas as dificuldades; revanche não conta">Recorde de ritmo: <b id="stBestPace">—</b></span>
         <span>Progresso: <b id="stProgress">0%</b></span>
         <span title="Desafio: vencer a partida sem usar nenhuma dica">Desafio sem dica: <b id="stNoHint">valendo</b></span>
       </div>
@@ -549,7 +550,7 @@
       <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso. Quando o <b>Desafio de hoje</b> é vencer no Difícil sem chute, a geração repete algumas vezes antes de desistir; se mesmo assim cair no tabuleiro comum, o aviso conta que vencer aquela partida não cumpre o desafio.</p>
       <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada. Fora dos campos de tamanho, <b>N</b> começa um novo jogo e <b>D</b> pede uma dica.</p>
-      <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho); o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; se o desafio de hoje já foi cumprido e a sequência de dias dele. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio — ou só trocou de app e voltou? Continua de onde parou, sem contar o tempo fora: o relógio pausa enquanto você está fora do jogo. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
+      <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho) e o recorde de ritmo, em casas abertas por minuto na vitória mais rápida em ritmo; o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; se o desafio de hoje já foi cumprido e a sequência de dias dele. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio — ou só trocou de app e voltou? Continua de onde parou, sem contar o tempo fora: o relógio pausa enquanto você está fora do jogo. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
       <p class="sign">Willian Muller · @WillMuller</p>
     </div>
 
@@ -674,6 +675,32 @@
         // Recorde de vitórias seguidas neste aparelho: sobrevive entre
         // visitas e não zera ao perder (quem zera é a sequência atual).
         var bestStreak = loadedBest.bestStreak || 0;
+        // Recorde de ritmo (casas abertas por minuto). Sem registro ainda,
+        // ele nasce dos melhores tempos já guardados: cada recorde de tempo
+        // foi uma vitória que abriu todas as casas sem mina naquele tempo,
+        // então o ritmo dela é conhecido — nada do que já estava salvo se
+        // perde, e a estatística já aparece preenchida.
+        var bestPace = loadedBest.bestPace || 0;
+        var bestPaceLabel = loadedBest.bestPaceLabel || "";
+        if (!(bestPace > 0)) {
+          ["facil", "medio", "dificil"].forEach(function (k) {
+            var t = stats.best[k], p = PRESETS[k];
+            if (typeof t === "number" && t > 0) {
+              var pace = (p.rows * p.cols - p.mines) * 60 / t;
+              if (pace > bestPace) { bestPace = pace; bestPaceLabel = p.label; }
+            }
+          });
+          Object.keys(customBests).forEach(function (sig) {
+            var m = /^(\d+)×(\d+)·(\d+)$/.exec(sig), t = customBests[sig];
+            if (m && typeof t === "number" && t > 0) {
+              var pace = ((+m[1]) * (+m[2]) - (+m[3])) * 60 / t;
+              if (pace > bestPace) {
+                bestPace = pace;
+                bestPaceLabel = "Personalizado (" + sig.replace("·", ", ") + " minas)";
+              }
+            }
+          });
+        }
         var dailyDoneDate = loadedBest.daily || ""; // dia do último desafio cumprido
         var dailyStreak = loadedBest.dailyStreak || 0; // dias seguidos cumprindo o desafio
         var audioCtx = null;
@@ -758,7 +785,7 @@
 
         /* ---------- recordes salvos no aparelho ---------- */
         function loadBestTimes() {
-          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 }, bestStreak = 0, customBests = {}, streak = 0, game = null, daily = null, dailyStreak = 0;
+          var best = {}, customCfg = "", prefs = {}, lifetime = { finished: 0, wins: 0 }, bestStreak = 0, customBests = {}, streak = 0, game = null, daily = null, dailyStreak = 0, bestPace = 0, bestPaceLabel = "";
           try {
             var raw = window.localStorage ? window.localStorage.getItem(BEST_KEY) : null;
             if (raw) {
@@ -810,9 +837,15 @@
               if (parsed && typeof parsed.dailyStreak === "number" && isFinite(parsed.dailyStreak) && parsed.dailyStreak > 0) {
                 dailyStreak = Math.floor(parsed.dailyStreak);
               }
+              // Recorde de ritmo: casas abertas por minuto na vitória
+              // de maior ritmo (e em qual dificuldade ela foi).
+              if (parsed && typeof parsed.bestPace === "number" && isFinite(parsed.bestPace) && parsed.bestPace > 0) {
+                bestPace = parsed.bestPace;
+                if (typeof parsed.bestPaceLabel === "string") bestPaceLabel = parsed.bestPaceLabel.slice(0, 60);
+              }
             }
           } catch (e) { /* armazenamento indisponível: recordes valem só nesta sessão */ }
-          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime, bestStreak: bestStreak, customBests: customBests, streak: streak, game: game, daily: daily, dailyStreak: dailyStreak };
+          return { best: best, customCfg: customCfg, prefs: prefs, lifetime: lifetime, bestStreak: bestStreak, customBests: customBests, streak: streak, game: game, daily: daily, dailyStreak: dailyStreak, bestPace: bestPace, bestPaceLabel: bestPaceLabel };
         }
         // Foto da partida em andamento para continuar depois de fechar.
         // Partida encerrada ou tabuleiro intocado não volta: null apaga.
@@ -849,6 +882,7 @@
             if (bestCustomCfg) data.customCfg = bestCustomCfg;
             if (lifetime.finished > 0) data.lifetime = { finished: lifetime.finished, wins: lifetime.wins };
             if (bestStreak > 0) data.bestStreak = bestStreak;
+            if (bestPace > 0) { data.bestPace = bestPace; if (bestPaceLabel) data.bestPaceLabel = bestPaceLabel; }
             if (stats.streak > 0) data.streak = stats.streak;
             if (Object.keys(customBests).length) data.customBests = customBests;
             if (dailyDoneDate) data.daily = dailyDoneDate;
@@ -1010,6 +1044,12 @@
           timerEl.textContent = fmt3(seconds);
           timerEl.setAttribute("aria-label", "Tempo: " + seconds + (seconds === 1 ? " segundo" : " segundos"));
         }
+        // Ritmo em casas por minuto: inteiro quando é alto, uma casa
+        // decimal (com vírgula) quando é baixo, para não virar só "0".
+        function fmtPace(p) {
+          if (p >= 100) return String(Math.round(p));
+          return (Math.round(p * 10) / 10).toFixed(1).replace(".", ",");
+        }
         function updateStats() {
           document.getElementById("stGames").textContent = stats.games;
           document.getElementById("stWins").textContent = stats.wins;
@@ -1031,6 +1071,12 @@
           }
           var b = diffKey === "custom" ? customBests[customSig(baseCfg)] : stats.best[diffKey];
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
+          var paceEl = document.getElementById("stBestPace");
+          if (paceEl) {
+            paceEl.textContent = bestPace > 0
+              ? fmtPace(bestPace) + " casas/min" + (bestPaceLabel ? " (" + bestPaceLabel + ")" : "")
+              : "—";
+          }
           var noHintEl = document.getElementById("stNoHint");
           if (noHintEl) {
             noHintEl.textContent = isRevenge ? "revanche (treino)"
@@ -1674,6 +1720,17 @@
               stats.best[diffKey] = seconds;
               if (sig) { bestCustomCfg = sig; customBests[sig] = seconds; }
               saveBestTimes();
+            }
+            // Recorde de ritmo: casas abertas por minuto nesta vitória
+            // (na vitória, openCount é todas as casas sem mina). Só sobe,
+            // e a revanche, por ser treino, fica de fora como nos demais.
+            if (!isRevenge && seconds > 0) {
+              var pace = openCount * 60 / seconds;
+              if (pace > bestPace) {
+                bestPace = pace;
+                bestPaceLabel = PRESETS[diffKey].label + (sig ? " (" + sigLabel(sig) + ")" : "");
+                saveStored();
+              }
             }
             // marca as minas restantes com bandeira
             cells.forEach(function (c, i) { if (c.mine && !c.flag) { c.flag = true; c.q = false; flagsUsed++; renderCell(i); } });
