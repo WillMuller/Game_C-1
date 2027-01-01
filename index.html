@@ -216,10 +216,16 @@
         border-color: var(--panel-edge-dark) var(--panel-edge-light) var(--panel-edge-light) var(--panel-edge-dark);
         background: var(--panel);
       }
+      .records-head {
+        display: flex; flex-wrap: wrap; align-items: baseline;
+        justify-content: space-between; gap: 2px 14px; margin-bottom: 6px;
+      }
       .records h2 {
-        margin: 0 0 6px; font-size: .72rem; font-weight: 700;
+        margin: 0; font-size: .72rem; font-weight: 700;
         text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft);
       }
+      .win-rate { margin: 0; font-size: .82rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+      .win-rate b { color: var(--ink); font-variant-numeric: tabular-nums; }
       .records ul {
         list-style: none; margin: 0; padding: 0;
         display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px;
@@ -416,6 +422,84 @@
         .face { width: 46px; height: 46px; }
         .face svg { width: 33px; height: 33px; }
       }
+
+      /* ---------- Celular: topo compacto e ações sempre ao alcance ----------
+         Dificuldades numa linha só, Sem chute/Desafio e Recordes mais
+         baixos, para o tabuleiro caber melhor na primeira tela; e a
+         barra de ferramentas (Modo bandeira, Som, Novo jogo, Dica) fixa
+         no rodapé, alcançável sem rolar no meio da partida. O espaço no
+         fim da página garante que nada fique escondido atrás da barra. */
+      @media (max-width: 640px) {
+        body {
+          padding: 8px 6px calc(88px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        .window { padding: 7px; }
+        .titlebar { padding: 3px 6px; font-size: .85rem; }
+
+        .head { margin-top: 6px; padding: 4px 8px; }
+        .led { font-size: 1.3rem; padding: 2px 5px 0; }
+        .led-label { font-size: .55rem; margin-top: 2px; }
+        .face { width: 44px; height: 44px; }
+        .face svg { width: 32px; height: 32px; }
+
+        /* As quatro dificuldades numa linha; a última ganha um pouco
+           mais de largura para "Personalizado" caber inteiro. */
+        .diffs {
+          display: grid; gap: 4px; margin-top: 6px;
+          grid-template-columns: 1fr 1fr 1fr 1.35fr;
+        }
+        .diff-btn {
+          min-height: 46px; padding: 4px 2px;
+          font-size: clamp(.7rem, 3.6vw, .82rem); line-height: 1.15;
+        }
+        .diff-btn small { font-size: .58rem; line-height: 1.15; margin-top: 1px; }
+
+        .custom { margin-top: 6px; padding: 8px; }
+
+        .noguess-btn, .daily-btn {
+          margin-top: 5px; gap: 7px; padding: 5px 8px; min-height: 46px;
+          font-size: .84rem; line-height: 1.2;
+        }
+        .noguess-btn svg, .daily-btn svg { width: 17px; height: 17px; }
+        .noguess-btn small, .daily-btn small { font-size: .65rem; line-height: 1.2; }
+        .noguess-btn .state, .daily-btn .state { font-size: .64rem; padding: 2px 6px; }
+
+        .records { margin-top: 5px; padding: 5px 8px; }
+        .records-head { margin-bottom: 3px; gap: 2px 10px; }
+        .records h2 { font-size: .64rem; }
+        .win-rate { font-size: .74rem; }
+        /* Dois recordes por linha também no celular: o prefixo
+           "Melhor tempo —" sai da vista (continua para o leitor de
+           tela) e sobra "Fácil: 42s", que cabe sem cortar. */
+        .records ul { grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+        .records li { font-size: .76rem; line-height: 1.3; }
+        .rec-prefix {
+          position: absolute; width: 1px; height: 1px;
+          overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+        }
+
+        .board-scroll { margin-top: 6px; }
+
+        .toolbar {
+          position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+          display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+          margin: 0;
+          padding: 6px 8px calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          background: var(--panel);
+          border-top: 3px solid var(--panel-edge-light);
+          box-shadow: 0 -6px 18px var(--shadow);
+        }
+        .toolbar .tool-btn {
+          flex: none; flex-direction: column; gap: 2px;
+          min-height: 54px; padding: 4px 3px;
+          font-size: .74rem; line-height: 1.15;
+          white-space: normal; text-align: center;
+        }
+        .toolbar .tool-btn svg { width: 15px; height: 15px; }
+
+        .status { margin-top: 7px; font-size: .94rem; }
+        .help { margin-top: 10px; }
+      }
     </style>
   </head>
   <body>
@@ -468,12 +552,15 @@
       </button>
 
       <div class="records" role="group" aria-labelledby="recordsTitle">
-        <h2 id="recordsTitle">Recordes neste aparelho</h2>
+        <div class="records-head">
+          <h2 id="recordsTitle">Recordes neste aparelho</h2>
+          <p class="win-rate" title="Vitórias nas partidas encerradas guardadas neste aparelho, somando todas as dificuldades; revanche não conta">Taxa de vitória: <b id="stWinRate">—</b></p>
+        </div>
         <ul>
-          <li data-record="facil">Melhor tempo — Fácil: <b id="rec-facil">—</b></li>
-          <li data-record="medio">Melhor tempo — Médio: <b id="rec-medio">—</b></li>
-          <li data-record="dificil">Melhor tempo — Difícil: <b id="rec-dificil">—</b></li>
-          <li data-record="custom">Melhor tempo — Personalizado: <b id="rec-custom">—</b></li>
+          <li data-record="facil"><span class="rec-prefix">Melhor tempo — </span>Fácil: <b id="rec-facil">—</b></li>
+          <li data-record="medio"><span class="rec-prefix">Melhor tempo — </span>Médio: <b id="rec-medio">—</b></li>
+          <li data-record="dificil"><span class="rec-prefix">Melhor tempo — </span>Difícil: <b id="rec-dificil">—</b></li>
+          <li data-record="custom"><span class="rec-prefix">Melhor tempo — </span>Personalizado: <b id="rec-custom">—</b></li>
         </ul>
       </div>
 
@@ -547,10 +634,10 @@
       <p><b>Dica:</b> travou? O botão <b>Dica</b> pisca uma casa segura para você — primeiro uma que já dá para deduzir pelos números abertos; se não houver, uma segura perto deles. São 3 por partida.</p>
       <p><b>Desafio:</b> vença sem usar nenhuma dica e a partida é <b>perfeita</b>. O indicador “Desafio sem dica”, embaixo do tabuleiro, mostra se ele ainda está valendo. E todo dia o botão <b>Desafio de hoje</b> traz um desafio novo (uma dificuldade com uma condição, como vencer sem dica ou em poucos segundos): toque nele para montar a partida certa, e o selo vira “Cumprido ✓” quando você vencer cumprindo a condição — vale também se a vitória vier numa partida começada sem o botão. Cumprir vários dias seguidos monta uma <b>sequência de dias</b>, mostrada no próprio botão; pular um dia recomeça a contagem. Ao vencer, o botão <b>Copiar resultado</b> copia um resuminho da partida (dificuldade, tempo, dicas e o desafio de hoje) para colar onde quiser.</p>
       <p><b>Revanche:</b> ao terminar uma partida, o botão <b>Revanche: mesmo campo</b> monta o tabuleiro de novo com as minas exatamente nos mesmos lugares, para tentar vencer o campo que te pegou. Como você já viu onde as minas estavam, a revanche é treino: não conta para recorde, sequência de vitórias nem para o Desafio de hoje — e agora o primeiro toque pode ter mina.</p>
-      <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso. Quando o <b>Desafio de hoje</b> é vencer no Difícil sem chute, a geração repete algumas vezes antes de desistir; se mesmo assim cair no tabuleiro comum, o aviso conta que vencer aquela partida não cumpre o desafio.</p>
-      <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico.</p>
+      <p><b>Sem chute:</b> ligue o botão <b>Sem chute</b> e o tabuleiro é gerado (e conferido casa a casa) para ter solução só pela lógica dos números, a partir da primeira casa que você abrir — nada de ficar no 50/50 no fim. Num personalizado muito denso, se nenhum tabuleiro assim aparecer em poucos segundos, a partida começa num tabuleiro comum e o aviso embaixo do campo conta isso. Quando o <b>Desafio de hoje</b> pede vencer sem chute e a geração cai no tabuleiro comum, o aviso conta que vencer aquela partida não cumpre o desafio; no Difícil, a geração repete algumas vezes antes de desistir.</p>
+      <p><b>Tela:</b> ao começar uma partida num celular em pé, um tabuleiro largo (como o Difícil) vira de lado para caber na tela sem rolar de lado, e um personalizado bem grande encolhe as casas até caber na largura. Numa tela larga, ele volta ao formato clássico. No celular, os botões <b>Modo bandeira</b>, <b>Som</b>, <b>Novo jogo</b> e <b>Dica</b> ficam fixos no rodapé, sempre ao alcance do dedo durante a partida.</p>
       <p><b>Teclado:</b> o <b>Tab</b> entra no tabuleiro uma vez só e as setas andam pelas casas (<b>Home</b>/<b>End</b> vão ao começo/fim da linha, <b>PageUp</b>/<b>PageDown</b> saltam 10 linhas), <b>Enter</b> abre a casa e <b>F</b>, <b>B</b> ou <b>?</b> alterna bandeira, dúvida e nada. Fora dos campos de tamanho, <b>N</b> começa um novo jogo e <b>D</b> pede uma dica.</p>
-      <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho) e o recorde de ritmo, em casas abertas por minuto na vitória mais rápida em ritmo; o total de partidas e vitórias; a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; se o desafio de hoje já foi cumprido e a sequência de dias dele. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio — ou só trocou de app e voltou? Continua de onde parou, sem contar o tempo fora: o relógio pausa enquanto você está fora do jogo. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
+      <p><b>Guardado neste aparelho:</b> a dificuldade, o tamanho personalizado, o som e o sem chute; os recordes de cada dificuldade (no personalizado, um recorde para cada tamanho) e o recorde de ritmo, em casas abertas por minuto na vitória mais rápida em ritmo; o total de partidas e vitórias e a taxa de vitória (vitórias nas partidas encerradas, com a revanche fora da conta); a sequência atual de vitórias e a melhor já alcançada — perder zera a atual, mas não o recorde; se o desafio de hoje já foi cumprido e a sequência de dias dele. E a <b>partida em andamento</b> também fica guardada: casas abertas, bandeiras, dicas restantes e tempo. Fechou no meio — ou só trocou de app e voltou? Continua de onde parou, sem contar o tempo fora: o relógio pausa enquanto você está fora do jogo. Começar um novo jogo apaga o andamento anterior, e partida encerrada não volta. Vencer rende uma chuva de confetes.</p>
       <p class="sign">Willian Muller · @WillMuller</p>
     </div>
 
@@ -1069,6 +1156,16 @@
                 " (" + Math.round((lifetime.wins / lifetime.finished) * 100) + "%)"
               : "—";
           }
+          // Taxa de vitória dos Recordes: sai das partidas encerradas e
+          // vitórias já guardadas neste aparelho (a revanche, por ser
+          // treino, nunca entrou nesse total).
+          var winRateEl = document.getElementById("stWinRate");
+          if (winRateEl) {
+            winRateEl.textContent = lifetime.finished > 0
+              ? Math.round((lifetime.wins / lifetime.finished) * 100) + "% (" +
+                lifetime.wins + "/" + lifetime.finished + ")"
+              : "—";
+          }
           var b = diffKey === "custom" ? customBests[customSig(baseCfg)] : stats.best[diffKey];
           document.getElementById("stBest").textContent = (typeof b === "number") ? b + "s (" + PRESETS[diffKey].label + ")" : "—";
           var paceEl = document.getElementById("stBestPace");
@@ -1483,10 +1580,16 @@
             generating = false;
             boardNoGuess = guaranteed;
             applyMines(mineList);
+            // A repetição da geração só acontece no Difícil do Desafio de
+            // hoje (ver rounds acima): o aviso só fala dela nesse caso.
+            // Nas outras dificuldades do desafio, ele diz apenas que não
+            // achou a tempo e que vencer não cumpre o desafio.
             beginGame(guaranteed
               ? "Tabuleiro sem chute pronto! Dá para vencer só deduzindo pelos números."
               : dailyNeedsNoGuessBoard()
-                ? "Não achei um tabuleiro sem chute a tempo, nem repetindo a geração — este é um tabuleiro comum e pode exigir um chute no fim. Como o Desafio de hoje pede sem chute, vencer esta partida não cumpre o desafio; comece um novo jogo para tentar de novo."
+                ? (diffKey === "dificil"
+                    ? "Não achei um tabuleiro sem chute a tempo, nem repetindo a geração — este é um tabuleiro comum e pode exigir um chute no fim. Como o Desafio de hoje pede sem chute, vencer esta partida não cumpre o desafio; comece um novo jogo para tentar de novo."
+                    : "Não achei um tabuleiro sem chute a tempo — este é um tabuleiro comum e pode exigir um chute no fim. Como o Desafio de hoje pede sem chute, vencer esta partida não cumpre o desafio; comece um novo jogo para tentar de novo.")
                 : "Não achei um tabuleiro sem chute a tempo neste tamanho — este pode exigir um chute no fim.");
             setFace("smile");
             doReveal(safeIdx);
